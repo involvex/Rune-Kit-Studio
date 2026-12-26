@@ -367,6 +367,30 @@ fn main() -> rune::Result<()> {
 }
 `,
     });
+
+    files.push({
+      path: '.cargo/config.toml',
+      language: 'toml',
+      description: 'Cargo workspace aliases and wgpu build defaults for native desktop targets.',
+      content: `[alias]
+run-desktop = "run --bin ${pkgName}"
+snap = "run --example gallery -- --snap target/preview.png --theme ${options.theme}"
+
+[env]
+RUST_LOG = "info,${modIdent}=debug"
+`,
+    });
+
+    files.push({
+      path: 'scripts/build-desktop.sh',
+      language: 'bash',
+      description: 'Shell script to build the native desktop binary and verify headless snapshot rendering.',
+      content: `#!/usr/bin/env bash
+set -euo pipefail
+
+cargo build --release --bin ${pkgName}
+${options.includeGalleryExample ? `cargo run --example gallery -- --snap target/preview.png --theme ${options.theme}\n` : ''}`,
+    });
   }
 
   if (options.includeGalleryExample) {
@@ -382,6 +406,74 @@ fn main() -> rune::Result<()> {
     // cargo run --example gallery -- --snap target/preview.png --theme ${options.theme}${first ? ` --scene ${first.scenePrefix}--default` : ''}
     rune::run(AppState::default(), view)
 }
+`,
+    });
+  }
+
+  if (targets.includes('android')) {
+    files.push({
+      path: 'android/AndroidManifest.xml',
+      language: 'html',
+      description: 'Android NativeActivity manifest wired to your compiled cdylib library.',
+      content: `<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.runekit.${modIdent}">
+    <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+    <application
+        android:label="${pkgName}"
+        android:hasCode="false">
+        <activity
+            android:name="android.app.NativeActivity"
+            android:configChanges="orientation|keyboardHidden|screenSize"
+            android:exported="true">
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="${modIdent}" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+`,
+    });
+
+    files.push({
+      path: 'android/build.gradle.kts',
+      language: 'markdown',
+      description: 'Gradle template referencing cargo-ndk arm64-v8a native libraries.',
+      content: `plugins {
+    id("com.android.application") version "8.7.0"
+}
+
+android {
+    namespace = "dev.runekit.${modIdent}"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "dev.runekit.${modIdent}"
+        minSdk = 26
+        targetSdk = 35
+        versionName = "${options.version || '0.1.0'}"
+        ndk {
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
+    }
+
+    sourceSets["main"].jniLibs.srcDirs("src/main/jniLibs")
+}
+`,
+    });
+
+    files.push({
+      path: 'scripts/build-android.sh',
+      language: 'bash',
+      description: 'Builds the Android Vulkan cdylib into android/src/main/jniLibs.',
+      content: `#!/usr/bin/env bash
+set -euo pipefail
+
+cargo ndk -t arm64-v8a -o android/src/main/jniLibs build --release
 `,
     });
   }
@@ -409,6 +501,17 @@ fn main() -> rune::Result<()> {
     </script>
   </body>
 </html>
+`,
+    });
+
+    files.push({
+      path: 'scripts/build-web.sh',
+      language: 'bash',
+      description: 'Compiles the crate to WebAssembly via wasm-pack for static hosting.',
+      content: `#!/usr/bin/env bash
+set -euo pipefail
+
+wasm-pack build --target web --out-dir pkg --release
 `,
     });
   }
@@ -451,3 +554,31 @@ ${runCmds.join('\n\n')}
 
   return files;
 }
+
+export interface ArchiveSummary {
+  fileCount: number;
+  totalBytes: number;
+  formattedSize: string;
+  platformTemplateCount: number;
+}
+
+export function summarizeArchive(files: GeneratedFile[]): ArchiveSummary {
+  const encoder = new TextEncoder();
+  const totalBytes = files.reduce((sum, f) => sum + encoder.encode(f.content).length, 0);
+  const formattedSize =
+    totalBytes < 1024 ? `${totalBytes} B` : `${(totalBytes / 1024).toFixed(1)} KB`;
+  const platformTemplateCount = files.filter(
+    (f) =>
+      f.path.startsWith('android/') ||
+      f.path.startsWith('scripts/') ||
+      f.path === '.cargo/config.toml' ||
+      f.path === 'index.html'
+  ).length;
+  return {
+    fileCount: files.length,
+    totalBytes,
+    formattedSize,
+    platformTemplateCount,
+  };
+}
+

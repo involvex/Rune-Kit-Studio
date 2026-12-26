@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import JSZip from 'jszip';
-import { Check, Download, FileCode2, FolderOpen, Globe, Monitor, Smartphone, Trash2, X } from 'lucide-react';
+import { Check, Copy, Download, FileCode2, FolderOpen, Globe, Monitor, Smartphone, Trash2, X } from 'lucide-react';
 import { getComponentById, RUNE_COMPONENTS } from '../data/components';
 import { CustomTokenState, KitPreset, PlatformTarget, ThemeMode } from '../types/rune';
-import { generateExportBundle, sanitizeCrateName } from '../utils/rustGenerator';
+import { generateExportBundle, sanitizeCrateName, summarizeArchive } from '../utils/rustGenerator';
 import { CargoDependencyBuilder } from './CargoDependencyBuilder';
 import { CodeBlock } from './CodeBlock';
 
@@ -39,6 +39,7 @@ export function ExportView({
   const [activeFilePath, setActiveFilePath] = useState<string>('Cargo.toml');
   const [downloading, setDownloading] = useState(false);
   const [exportDone, setExportDone] = useState(false);
+  const [copiedTree, setCopiedTree] = useState(false);
 
   const safeName = sanitizeCrateName(projectName);
 
@@ -57,6 +58,7 @@ export function ExportView({
     [projectName, version, kit, theme, targets, componentIds, includeGalleryExample, tokens]
   );
 
+  const archiveSummary = useMemo(() => summarizeArchive(files), [files]);
   const activeFile = files.find((f) => f.path === activeFilePath) || files[0];
 
   const toggleTarget = (t: PlatformTarget) => {
@@ -77,7 +79,11 @@ export function ExportView({
       for (const file of files) {
         root.file(file.path, file.content);
       }
-      const blob = await zip.generateAsync({ type: 'blob' });
+      const blob = await zip.generateAsync({
+        type: 'blob',
+        compression: 'DEFLATE',
+        compressionOptions: { level: 6 },
+      });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -85,10 +91,28 @@ export function ExportView({
       a.click();
       URL.revokeObjectURL(url);
       setExportDone(true);
-      window.setTimeout(() => setExportDone(false), 2200);
+      window.setTimeout(() => setExportDone(false), 2600);
     } finally {
       setDownloading(false);
     }
+  };
+
+  const handleCopyTree = async () => {
+    const tree = [`${safeName}/`, ...files.map((f) => `  ${f.path}`)].join('\n');
+    try {
+      await navigator.clipboard.writeText(tree);
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = tree;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand('copy');
+      document.body.removeChild(area);
+    }
+    setCopiedTree(true);
+    window.setTimeout(() => setCopiedTree(false), 1800);
   };
 
   return (
@@ -107,15 +131,26 @@ export function ExportView({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleDownloadZip}
-          disabled={downloading}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold rounded-lg bg-[#D9480F] hover:bg-[#C2410C] text-white transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
-        >
-          {exportDone ? <Check className="w-4 h-4" /> : <Download className="w-4 h-4" />}
-          <span>{downloading ? 'Packaging...' : exportDone ? 'Downloaded .zip' : `Download ${safeName}.zip`}</span>
-        </button>
+        <div className="flex flex-col sm:items-end gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleDownloadZip}
+            disabled={downloading}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold rounded-lg bg-[#D9480F] hover:bg-[#C2410C] text-white transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+          >
+            {exportDone ? <Check className="w-4 h-4" /> : <Download className="w-4 h-4" />}
+            <span>
+              {downloading
+                ? 'Packaging archive...'
+                : exportDone
+                  ? `Packaged ${archiveSummary.fileCount} files`
+                  : `Download ${safeName}.zip`}
+            </span>
+          </button>
+          <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
+            {archiveSummary.fileCount} files · {archiveSummary.formattedSize} · {archiveSummary.platformTemplateCount} platform templates
+          </span>
+        </div>
       </div>
 
       {/* Config Row */}
@@ -292,10 +327,21 @@ export function ExportView({
       {/* Generated File Tree + Live Code Viewer */}
       <div className="grid grid-cols-1 lg:grid-cols-[270px_minmax(0,1fr)] gap-5 items-start">
         <div className="rounded-xl border border-slate-200 dark:border-[#232730] bg-white dark:bg-[#111318] overflow-hidden">
-          <div className="px-4 py-2.5 border-b border-slate-200 dark:border-[#232730] bg-slate-50/80 dark:bg-[#14171D] flex items-center gap-2 text-xs font-mono text-slate-600 dark:text-slate-300">
-            <FolderOpen className="w-3.5 h-3.5 text-[#D9480F] dark:text-[#FB923C]" />
-            <span className="truncate">{safeName}/</span>
-            <span className="ml-auto text-slate-400 tabular-nums">{files.length}</span>
+          <div className="px-4 py-2.5 border-b border-slate-200 dark:border-[#232730] bg-slate-50/80 dark:bg-[#14171D] flex items-center justify-between gap-2 text-xs font-mono text-slate-600 dark:text-slate-300">
+            <div className="flex items-center gap-2 min-w-0">
+              <FolderOpen className="w-3.5 h-3.5 text-[#D9480F] dark:text-[#FB923C] shrink-0" />
+              <span className="truncate">{safeName}/</span>
+            </div>
+            <button
+              type="button"
+              onClick={handleCopyTree}
+              aria-label="Copy archive file tree"
+              title="Copy file tree"
+              className="inline-flex items-center gap-1 text-[11px] text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors shrink-0"
+            >
+              {copiedTree ? <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3 h-3" />}
+              <span>{copiedTree ? 'Copied' : archiveSummary.fileCount}</span>
+            </button>
           </div>
           <div className="p-2 space-y-0.5 max-h-[460px] overflow-y-auto">
             {files.map((file) => {

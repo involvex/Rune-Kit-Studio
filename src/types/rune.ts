@@ -112,7 +112,7 @@ export interface ProjectTemplate {
 
 export interface GeneratedFile {
   path: string;
-  language: 'rust' | 'toml' | 'html' | 'markdown';
+  language: 'rust' | 'toml' | 'html' | 'markdown' | 'bash';
   content: string;
   description: string;
 }

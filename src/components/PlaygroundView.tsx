@@ -15,7 +15,13 @@ import { getComponentById, getDefaultProps, RUNE_COMPONENTS } from '../data/comp
 import { KitPreset, PlatformTarget, ThemeMode } from '../types/rune';
 import { TokenKind, tokenizeCode } from '../utils/highlightRust';
 import { generateComponentSnippet } from '../utils/rustGenerator';
+import {
+  getDefaultInspectorStyle,
+  injectInspectorIntoCode,
+  InspectorStyleState,
+} from '../utils/inspectorStyle';
 import { parseRustToPreview } from '../utils/rustParser';
+import { ComponentInspectorPanel } from './ComponentInspectorPanel';
 import { ComponentPreview } from './ComponentPreview';
 
 interface PlaygroundViewProps {
@@ -144,6 +150,10 @@ export function PlaygroundView({
     return generateComponentSnippet(doc, getDefaultProps(doc), platform, kit, theme, accentHex);
   });
   const [copied, setCopied] = useState(false);
+  const [inspectorStyle, setInspectorStyle] = useState<InspectorStyleState>(() =>
+    getDefaultInspectorStyle(kit)
+  );
+  const [inspectorApplied, setInspectorApplied] = useState(false);
 
   const highlightRef = useRef<HTMLDivElement>(null);
   const gutterRef = useRef<HTMLDivElement>(null);
@@ -186,6 +196,12 @@ export function PlaygroundView({
   const handleReset = () => {
     const doc = getComponentById(selectedId)!;
     setCode(generateComponentSnippet(doc, getDefaultProps(doc), platform, kit, theme, accentHex));
+  };
+
+  const handleApplyInspector = () => {
+    setCode((prev) => injectInspectorIntoCode(prev, inspectorStyle));
+    setInspectorApplied(true);
+    window.setTimeout(() => setInspectorApplied(false), 1800);
   };
 
   const handleCopy = async () => {
@@ -480,8 +496,17 @@ export function PlaygroundView({
               theme={theme}
               platform={effectivePlatform}
               accentHex={accentHex}
+              inspectorStyle={inspectorStyle}
             />
           </div>
+
+          <ComponentInspectorPanel
+            value={inspectorStyle}
+            onChange={setInspectorStyle}
+            onReset={() => setInspectorStyle(getDefaultInspectorStyle(kit))}
+            onApplyToCode={handleApplyInspector}
+            appliedRecently={inspectorApplied}
+          />
 
           {/* Inline Syntax Diagnostics */}
           {parsed.diagnostics.length > 0 && (

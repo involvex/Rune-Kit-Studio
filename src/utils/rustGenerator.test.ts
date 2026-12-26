@@ -9,6 +9,7 @@ import {
   generateHeadlessCommand,
   generateThemeRust,
   sanitizeCrateName,
+  summarizeArchive,
 } from './rustGenerator';
 
 test('sanitizeCrateName normalizes invalid cargo names safely', () => {
@@ -126,3 +127,35 @@ test('every registered component produces non-empty Rust snippet without crashin
     assert.match(out, /use rune::prelude::\*;/);
   }
 });
+
+test('generateExportBundle emits platform templates and summarizeArchive reports exact totals', () => {
+  const files = generateExportBundle({
+    projectName: 'Atlas Shell',
+    version: '0.3.0',
+    kit: 'neutral',
+    theme: 'light',
+    targets: ['desktop', 'android', 'web'],
+    componentIds: ['button'],
+    includeGalleryExample: true,
+    customTokens: DEFAULT_CUSTOM_TOKENS,
+  });
+
+  const paths = files.map((f) => f.path);
+  assert.ok(paths.includes('.cargo/config.toml'));
+  assert.ok(paths.includes('scripts/build-desktop.sh'));
+  assert.ok(paths.includes('android/AndroidManifest.xml'));
+  assert.ok(paths.includes('android/build.gradle.kts'));
+  assert.ok(paths.includes('scripts/build-android.sh'));
+  assert.ok(paths.includes('index.html'));
+  assert.ok(paths.includes('scripts/build-web.sh'));
+
+  const manifest = files.find((f) => f.path === 'android/AndroidManifest.xml')!;
+  assert.match(manifest.content, /atlas_shell/);
+
+  const summary = summarizeArchive(files);
+  assert.equal(summary.fileCount, files.length);
+  assert.ok(summary.totalBytes > 2000);
+  assert.match(summary.formattedSize, /KB$/);
+  assert.equal(summary.platformTemplateCount, 7);
+});
+

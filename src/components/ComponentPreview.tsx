@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { getContrastInk, getKitAccent, KIT_PRESETS } from '../data/tokens';
 import { KitPreset, PlatformTarget, ThemeMode } from '../types/rune';
+import { getElevationBoxShadow, InspectorStyleState } from '../utils/inspectorStyle';
 
 interface ComponentPreviewProps {
   componentId: string;
@@ -24,6 +25,7 @@ interface ComponentPreviewProps {
   platform?: PlatformTarget;
   accentHex?: string;
   mini?: boolean;
+  inspectorStyle?: InspectorStyleState;
 }
 
 export function ComponentPreview({
@@ -34,6 +36,7 @@ export function ComponentPreview({
   platform = 'desktop',
   accentHex,
   mini = false,
+  inspectorStyle,
 }: ComponentPreviewProps) {
   const preset = KIT_PRESETS[kit];
   const isDark = theme === 'dark';
@@ -44,9 +47,10 @@ export function ComponentPreview({
   const border = isDark ? preset.borderDark : preset.borderLight;
   const text = isDark ? preset.textDark : preset.textLight;
   const muted = isDark ? preset.mutedDark : preset.mutedLight;
-  const rSm = `${preset.radiusSm}px`;
-  const rMd = `${preset.radiusMd}px`;
-  const rLg = `${preset.radiusLg}px`;
+  const baseRadius = inspectorStyle ? inspectorStyle.borderRadius : preset.radiusMd;
+  const rSm = `${inspectorStyle ? Math.max(0, Math.round(baseRadius * 0.65)) : preset.radiusSm}px`;
+  const rMd = `${baseRadius}px`;
+  const rLg = `${inspectorStyle ? Math.min(32, Math.round(baseRadius * 1.35)) : preset.radiusLg}px`;
 
   // Local interactive states for realistic live testing
   const [pressCount, setPressCount] = useState(0);
@@ -1021,7 +1025,23 @@ export function ComponentPreview({
         <span className="whitespace-nowrap shrink-0">{kit} · {theme}</span>
       </div>
       <div className="preview-stage-grid min-h-[250px] p-6 sm:p-8 flex items-center justify-center">
-        {renderWidget()}
+        {inspectorStyle ? (
+          <div
+            data-testid="inspector-surface"
+            style={{
+              backgroundColor: surface,
+              border: `${inspectorStyle.borderWidth}px solid ${border}`,
+              borderRadius: `${inspectorStyle.borderRadius}px`,
+              padding: `${inspectorStyle.padding}px`,
+              boxShadow: getElevationBoxShadow(inspectorStyle.elevation, theme),
+            }}
+            className="transition-all duration-150 flex items-center justify-center max-w-full"
+          >
+            {renderWidget()}
+          </div>
+        ) : (
+          renderWidget()
+        )}
       </div>
     </div>
   );
