@@ -71,7 +71,7 @@ export function ComponentDetail({
   useEffect(() => {
     setPropValues(getDefaultProps(component));
     setActiveStoryId(component.stories[0]?.id || "default");
-  }, [component.id]);
+  }, [component]);
 
   const activeStory =
     component.stories.find((s) => s.id === activeStoryId) ||

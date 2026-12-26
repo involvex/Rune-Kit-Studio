@@ -1,6 +1,5 @@
 import { type ChangeEvent, useId, useMemo, useRef, useState } from "react";
 import {
-  AlertTriangle,
   Archive,
   BookmarkPlus,
   Check,
@@ -14,9 +13,7 @@ import {
   Monitor,
   Moon,
   Palette,
-  RotateCcw,
   ShieldCheck,
-  Sliders,
   Smartphone,
   Sparkles,
   Sun,
@@ -39,7 +36,6 @@ import {
   generateRandomTheme,
   generateThemeFromSeed,
   HarmonyMode,
-  hexToHsl,
   loadSavedThemesFromStorage,
   parseThemeJson,
   SavedCustomTheme,
@@ -56,12 +52,7 @@ interface TokensViewProps {
   onApplyKit: (kit: KitPreset) => void;
 }
 
-export function TokensView({
-  tokens,
-  theme: studioTheme,
-  onChange,
-  onApplyKit,
-}: TokensViewProps) {
+export function TokensView({ tokens, onChange, onApplyKit }: TokensViewProps) {
   const seedInputId = useId();
   const radiusInputId = useId();
   const fontInputId = useId();

@@ -374,7 +374,7 @@ export function PresetManagerDrawer({
     const start = el ? el.selectionStart : notesDraft.length;
     const end = el ? el.selectionEnd : notesDraft.length;
     const selected = notesDraft.slice(start, end);
-    let insertion = "";
+    let insertion: string;
     let cursorOffset = 0;
 
     if (kind === "bold") {

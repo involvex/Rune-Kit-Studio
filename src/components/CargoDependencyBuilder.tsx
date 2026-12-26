@@ -46,7 +46,7 @@ export function CargoDependencyBuilder({
   // Sync automatically whenever the user updates their export queue
   useEffect(() => {
     setSelectedFeatures(autoFeatures);
-  }, [autoFeatures.join(",")]);
+  }, [autoFeatures]);
 
   const result = useMemo(
     () =>

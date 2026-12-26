@@ -48,10 +48,7 @@ export function TestingView({
   const stageRef = useRef<HTMLDivElement>(null);
 
   const component = getComponentById(selectedId) || RUNE_COMPONENTS[0];
-  const defaultProps = useMemo(
-    () => getDefaultProps(component),
-    [component.id],
-  );
+  const defaultProps = useMemo(() => getDefaultProps(component), [component]);
   const a11yChecks = useMemo(
     () =>
       evaluateA11yChecks(

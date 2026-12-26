@@ -103,9 +103,9 @@ export function hslToHex(h: number, s: number, l: number): string {
   const c = (1 - Math.abs(2 * lNorm - 1)) * sNorm;
   const x = c * (1 - Math.abs(((hNorm / 60) % 2) - 1));
   const m = lNorm - c / 2;
-  let r1 = 0;
-  let g1 = 0;
-  let b1 = 0;
+  let r1: number;
+  let g1: number;
+  let b1: number;
 
   if (hNorm >= 0 && hNorm < 60) {
     r1 = c;
@@ -154,7 +154,7 @@ export function generateThemeFromSeed(
   const kitBase = options?.kitBase || "palette";
 
   // Calculate secondary/accent hues based on harmony mode
-  let accentH = h;
+  let accentH: number;
   switch (harmony) {
     case "complementary":
       accentH = (h + 180) % 360;

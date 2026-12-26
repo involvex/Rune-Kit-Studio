@@ -182,6 +182,9 @@ export function PlaygroundView({
   );
   const [inspectorApplied, setInspectorApplied] = useState(false);
 
+  const snippetContextRef = useRef({ platform, kit, theme, accentHex });
+  snippetContextRef.current = { platform, kit, theme, accentHex };
+
   // Sync if user jumped in from a specific ComponentDetail page
   useEffect(() => {
     if (initialComponentId && getComponentById(initialComponentId)) {
@@ -190,14 +193,15 @@ export function PlaygroundView({
         setCode(initialCode);
       } else {
         const doc = getComponentById(initialComponentId)!;
+        const ctx = snippetContextRef.current;
         setCode(
           generateComponentSnippet(
             doc,
             getDefaultProps(doc),
-            platform,
-            kit,
-            theme,
-            accentHex,
+            ctx.platform,
+            ctx.kit,
+            ctx.theme,
+            ctx.accentHex,
           ),
         );
       }
@@ -260,8 +264,10 @@ export function PlaygroundView({
       setAiSuccessMessage("Generated custom Rune layout successfully!");
       setAiPrompt("");
       window.setTimeout(() => setAiSuccessMessage(null), 3000);
-    } catch (err: any) {
-      setAiError(err.message || "Failed to generate AI layout.");
+    } catch (err: unknown) {
+      setAiError(
+        err instanceof Error ? err.message : "Failed to generate AI layout.",
+      );
     } finally {
       setAiLoading(false);
     }
@@ -483,7 +489,8 @@ export function PlaygroundView({
               AI Prompt Assistant (Gemini)
             </span>
             <p className="text-[11px] text-slate-600 dark:text-slate-400">
-              Generate custom Rune component layouts and Rust structures instantly from natural language prompts.
+              Generate custom Rune component layouts and Rust structures
+              instantly from natural language prompts.
             </p>
           </div>
         </div>
@@ -504,7 +511,8 @@ export function PlaygroundView({
         >
           <div className="flex items-center justify-between">
             <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
-              Describe the Rune UI layout or Rust structure you want to generate:
+              Describe the Rune UI layout or Rust structure you want to
+              generate:
             </label>
             {aiSuccessMessage && (
               <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
@@ -533,7 +541,10 @@ export function PlaygroundView({
             </button>
           </div>
           {aiError && (
-            <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
+            <p
+              role="alert"
+              className="text-xs font-medium text-red-600 dark:text-red-400"
+            >
               {aiError}
             </p>
           )}
@@ -873,7 +884,9 @@ export function PlaygroundView({
                 className="inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium rounded-md bg-[#D9480F] hover:bg-[#C2410C] text-white disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
               >
                 <Archive className="w-3 h-3" />
-                <span>{bundleZipping ? "Packaging..." : "Download Zip Bundle"}</span>
+                <span>
+                  {bundleZipping ? "Packaging..." : "Download Zip Bundle"}
+                </span>
               </button>
             </div>
             <div className="space-y-1">
