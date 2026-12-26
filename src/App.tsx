@@ -431,6 +431,7 @@ export default function App() {
               onRemoveComponent={(id) => setExportQueue((prev) => prev.filter((item) => item !== id))}
               onAddAllComponents={() => setExportQueue(RUNE_COMPONENTS.map((c) => c.id))}
               onClearQueue={() => setExportQueue([])}
+              onReplaceQueue={(ids) => setExportQueue(ids)}
               onKitChange={setKit}
             />
           )}

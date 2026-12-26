@@ -1,0 +1,198 @@
+import { getComponentById } from '../data/components';
+import { KitPreset, PlatformTarget } from '../types/rune';
+import { sanitizeCrateName } from './rustGenerator';
+
+export const EXPORT_PRESETS_STORAGE_KEY = 'runekit-export-presets';
+
+export interface ExportPreset {
+  id: string;
+  schemaVersion: 1;
+  name: string;
+  createdAt: string;
+  projectName: string;
+  version: string;
+  kit: KitPreset;
+  targets: PlatformTarget[];
+  componentIds: string[];
+  includeGalleryExample: boolean;
+}
+
+export interface CreatePresetInput {
+  name: string;
+  projectName: string;
+  version: string;
+  kit: KitPreset;
+  targets: PlatformTarget[];
+  componentIds: string[];
+  includeGalleryExample: boolean;
+}
+
+export type PresetResult<T> = { ok: true; value: T } | { ok: false; error: string };
+
+const VALID_KITS = new Set<KitPreset>(['neutral', 'opencode', 'palette']);
+const VALID_TARGETS = new Set<PlatformTarget>(['desktop', 'android', 'web']);
+
+export function slugifyPresetName(name: string): string {
+  const cleaned = name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return cleaned || 'export-preset';
+}
+
+export function createExportPreset(input: CreatePresetInput): PresetResult<ExportPreset> {
+  const trimmedName = input.name.trim();
+  if (!trimmedName) {
+    return { ok: false, error: 'Enter a preset name before saving.' };
+  }
+  if (trimmedName.length > 64) {
+    return { ok: false, error: 'Preset name must be 64 characters or fewer.' };
+  }
+
+  const validTargets = Array.from(new Set(input.targets.filter((t) => VALID_TARGETS.has(t))));
+  if (validTargets.length === 0) {
+    return { ok: false, error: 'Select at least one target platform before saving.' };
+  }
+
+  const validComponents = Array.from(
+    new Set(input.componentIds.filter((id) => Boolean(getComponentById(id))))
+  );
+
+  const safeKit: KitPreset = VALID_KITS.has(input.kit) ? input.kit : 'opencode';
+
+  const id = `preset-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const preset: ExportPreset = {
+    id,
+    schemaVersion: 1,
+    name: trimmedName,
+    createdAt: new Date().toISOString(),
+    projectName: sanitizeCrateName(input.projectName),
+    version: input.version.trim() || '0.1.0',
+    kit: safeKit,
+    targets: validTargets,
+    componentIds: validComponents,
+    includeGalleryExample: Boolean(input.includeGalleryExample),
+  };
+
+  return { ok: true, value: preset };
+}
+
+export function serializePresetJson(preset: ExportPreset): string {
+  return JSON.stringify(preset, null, 2) + '\n';
+}
+
+export function serializePresetLibraryJson(presets: ExportPreset[]): string {
+  return JSON.stringify({ schemaVersion: 1, presets }, null, 2) + '\n';
+}
+
+function validateSinglePresetObject(raw: unknown): PresetResult<ExportPreset> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ok: false, error: 'Preset entry must be a JSON object.' };
+  }
+  const obj = raw as Record<string, unknown>;
+  if (typeof obj.name !== 'string' || !obj.name.trim()) {
+    return { ok: false, error: 'Preset JSON is missing a valid "name" field.' };
+  }
+  if (typeof obj.kit !== 'string' || !VALID_KITS.has(obj.kit as KitPreset)) {
+    return { ok: false, error: `Preset "${obj.name}" has an invalid kit (expected neutral, opencode, or palette).` };
+  }
+  if (!Array.isArray(obj.targets)) {
+    return { ok: false, error: `Preset "${obj.name}" must include a "targets" array.` };
+  }
+  const targets = Array.from(
+    new Set(obj.targets.filter((t): t is PlatformTarget => typeof t === 'string' && VALID_TARGETS.has(t as PlatformTarget)))
+  );
+  if (targets.length === 0) {
+    return { ok: false, error: `Preset "${obj.name}" must include at least one valid target (desktop, android, web).` };
+  }
+  if (!Array.isArray(obj.componentIds)) {
+    return { ok: false, error: `Preset "${obj.name}" must include a "componentIds" array.` };
+  }
+  const componentIds = Array.from(
+    new Set(obj.componentIds.filter((id): id is string => typeof id === 'string' && Boolean(getComponentById(id))))
+  );
+
+  const preset: ExportPreset = {
+    id:
+      typeof obj.id === 'string' && obj.id.trim()
+        ? obj.id.trim()
+        : `preset-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    schemaVersion: 1,
+    name: obj.name.trim().slice(0, 64),
+    createdAt:
+      typeof obj.createdAt === 'string' && obj.createdAt.trim()
+        ? obj.createdAt.trim()
+        : new Date().toISOString(),
+    projectName: sanitizeCrateName(typeof obj.projectName === 'string' ? obj.projectName : 'my-rune-app'),
+    version: typeof obj.version === 'string' && obj.version.trim() ? obj.version.trim() : '0.1.0',
+    kit: obj.kit as KitPreset,
+    targets,
+    componentIds,
+    includeGalleryExample: Boolean(obj.includeGalleryExample ?? true),
+  };
+
+  return { ok: true, value: preset };
+}
+
+export function parsePresetJson(rawText: string): PresetResult<ExportPreset[]> {
+  if (!rawText.trim()) {
+    return { ok: false, error: 'Preset JSON file is empty.' };
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    return { ok: false, error: 'Invalid JSON syntax. Check commas, quotes, and brackets.' };
+  }
+
+  let items: unknown[];
+  if (Array.isArray(parsed)) {
+    items = parsed;
+  } else if (
+    parsed &&
+    typeof parsed === 'object' &&
+    Array.isArray((parsed as Record<string, unknown>).presets)
+  ) {
+    items = (parsed as Record<string, unknown>).presets as unknown[];
+  } else {
+    items = [parsed];
+  }
+
+  if (items.length === 0) {
+    return { ok: false, error: 'JSON file contains no presets to import.' };
+  }
+
+  const results: ExportPreset[] = [];
+  for (const item of items) {
+    const validated = validateSinglePresetObject(item);
+    if (!validated.ok) return validated;
+    results.push(validated.value);
+  }
+
+  return { ok: true, value: results };
+}
+
+export function loadPresetsFromStorage(): ExportPreset[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(EXPORT_PRESETS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = parsePresetJson(raw);
+    return parsed.ok ? parsed.value : [];
+  } catch {
+    return [];
+  }
+}
+
+export function savePresetsToStorage(presets: ExportPreset[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(
+      EXPORT_PRESETS_STORAGE_KEY,
+      JSON.stringify({ schemaVersion: 1, presets })
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}

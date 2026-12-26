@@ -3,9 +3,11 @@ import JSZip from 'jszip';
 import { Check, Copy, Download, FileCode2, FolderOpen, Globe, Monitor, Smartphone, Trash2, X } from 'lucide-react';
 import { getComponentById, RUNE_COMPONENTS } from '../data/components';
 import { CustomTokenState, KitPreset, PlatformTarget, ThemeMode } from '../types/rune';
+import { ExportPreset } from '../utils/exportPresets';
 import { generateExportBundle, sanitizeCrateName, summarizeArchive } from '../utils/rustGenerator';
 import { CargoDependencyBuilder } from './CargoDependencyBuilder';
 import { CodeBlock } from './CodeBlock';
+import { ExportPresetsPanel } from './ExportPresetsPanel';
 
 interface ExportViewProps {
   componentIds: string[];
@@ -16,6 +18,7 @@ interface ExportViewProps {
   onRemoveComponent: (id: string) => void;
   onAddAllComponents: () => void;
   onClearQueue: () => void;
+  onReplaceQueue: (componentIds: string[]) => void;
   onKitChange: (kit: KitPreset) => void;
 }
 
@@ -28,6 +31,7 @@ export function ExportView({
   onRemoveComponent,
   onAddAllComponents,
   onClearQueue,
+  onReplaceQueue,
   onKitChange,
 }: ExportViewProps) {
   const [projectName, setProjectName] = useState('my-rune-app');
@@ -69,6 +73,15 @@ export function ExportView({
       }
       return [...prev, t];
     });
+  };
+
+  const handleLoadPreset = (preset: ExportPreset) => {
+    setProjectName(preset.projectName);
+    setVersion(preset.version);
+    setTargets(preset.targets);
+    setIncludeGalleryExample(preset.includeGalleryExample);
+    onKitChange(preset.kit);
+    onReplaceQueue(preset.componentIds);
   };
 
   const handleDownloadZip = async () => {
@@ -316,6 +329,19 @@ export function ExportView({
           )}
         </div>
       </div>
+
+      {/* Saved JSON Presets */}
+      <ExportPresetsPanel
+        currentConfig={{
+          projectName,
+          version,
+          kit,
+          targets,
+          componentIds,
+          includeGalleryExample,
+        }}
+        onLoadPreset={handleLoadPreset}
+      />
 
       {/* Cargo.toml Dependency Builder */}
       <CargoDependencyBuilder
