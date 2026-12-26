@@ -239,6 +239,8 @@ export function PresetManagerDrawer({
       setNotesEditingId(null);
       setNotesError(null);
       setNotesPreviewMode(false);
+      setTagEditingId(null);
+      setTagError(null);
       setHoveredId(null);
       setIsDragging(false);
       draggedPresetIdRef.current = null;
@@ -252,6 +254,10 @@ export function PresetManagerDrawer({
           e.preventDefault();
           setEditingId(null);
           setRenameError(null);
+        } else if (tagEditingId) {
+          e.preventDefault();
+          setTagEditingId(null);
+          setTagError(null);
         } else if (notesEditingId) {
           e.preventDefault();
           setNotesEditingId(null);
@@ -268,7 +274,7 @@ export function PresetManagerDrawer({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, editingId, notesEditingId, search, onClose]);
+  }, [open, editingId, tagEditingId, notesEditingId, search, onClose]);
 
   useEffect(() => {
     if (editingId) {
@@ -911,6 +917,15 @@ export function PresetManagerDrawer({
                       </button>
                     );
                   })}
+                  {activeCustomLabel && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveCustomLabel(null)}
+                      className="text-[10.5px] font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white underline ml-0.5"
+                    >
+                      Clear
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -1271,13 +1286,30 @@ export function PresetManagerDrawer({
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {preset.tags.map((tag) => {
                         const style = getTagColorStyle(tag.color);
+                        const isLabelFiltered =
+                          activeCustomLabel?.toLowerCase() === tag.label.toLowerCase();
                         return (
                           <span
                             key={tag.label}
-                            className={`inline-flex items-center gap-1.5 h-6 pl-2 pr-1 rounded-md border text-[11px] font-medium ${style.badgeClass}`}
+                            className={`inline-flex items-center gap-0.5 h-6 pl-2 pr-1 rounded-md border text-[11px] font-medium ${style.badgeClass} ${
+                              isLabelFiltered ? 'ring-1 ring-slate-900/35 dark:ring-white/50' : ''
+                            }`}
                           >
-                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${style.dotClass}`} />
-                            <span>{tag.label}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setActiveCustomLabel(isLabelFiltered ? null : tag.label)
+                              }
+                              aria-label={
+                                isLabelFiltered
+                                  ? `Clear filter for label '${tag.label}'`
+                                  : `Filter presets by label '${tag.label}'`
+                              }
+                              className="inline-flex items-center gap-1.5 hover:opacity-80 transition-opacity"
+                            >
+                              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${style.dotClass}`} />
+                              <span>{tag.label}</span>
+                            </button>
                             <button
                               type="button"
                               onClick={() => {
