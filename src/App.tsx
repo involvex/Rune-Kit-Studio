@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Menu, Moon, Package, Sun } from 'lucide-react';
+import { Keyboard, Menu, Moon, Package, Sun } from 'lucide-react';
 import { ComponentDetail } from './components/ComponentDetail';
 import { ExportView } from './components/ExportView';
 import { OverviewGrid } from './components/OverviewGrid';
 import { PlaygroundView } from './components/PlaygroundView';
+import { ShortcutsModal } from './components/ShortcutsModal';
 import { Sidebar } from './components/Sidebar';
 import { TemplatesView } from './components/TemplatesView';
+import { TestingView } from './components/TestingView';
 import { TokensView } from './components/TokensView';
 import { getComponentById, RUNE_COMPONENTS } from './data/components';
 import { DEFAULT_CUSTOM_TOKENS } from './data/tokens';
@@ -84,6 +86,7 @@ export default function App() {
   const [exportQueue, setExportQueue] = useState<string[]>(loadInitialQueue);
   const [tokens, setTokens] = useState<CustomTokenState>(loadInitialTokens);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   // Sync theme class on <html> for Tailwind v4 @custom-variant dark
   useEffect(() => {
@@ -124,6 +127,44 @@ export default function App() {
     }
   }, [tokens]);
 
+  // Global quick-access keyboard shortcuts (Cmd+/ or Ctrl+/, Alt+1..6, Shift+D)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === '/') {
+        e.preventDefault();
+        setShortcutsOpen((prev) => !prev);
+        return;
+      }
+
+      if (e.altKey && !e.metaKey && !e.ctrlKey) {
+        const map: Record<string, NavSection> = {
+          '1': 'components',
+          '2': 'playground',
+          '3': 'testing',
+          '4': 'templates',
+          '5': 'tokens',
+          '6': 'export',
+        };
+        const target = map[e.key];
+        if (target) {
+          e.preventDefault();
+          setSection(target);
+          setShortcutsOpen(false);
+          return;
+        }
+      }
+
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      const inEditable = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      if (!inEditable && e.shiftKey && (e.key === 'D' || e.key === 'd') && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
   const toggleExportComponent = (id: string) => {
@@ -160,6 +201,7 @@ export default function App() {
   const navLinks: { id: NavSection; label: string }[] = [
     { id: 'components', label: 'Components' },
     { id: 'playground', label: 'Playground' },
+    { id: 'testing', label: 'Testing' },
     { id: 'templates', label: 'Templates' },
     { id: 'tokens', label: 'Tokens' },
     { id: 'export', label: 'Export' },
@@ -214,8 +256,17 @@ export default function App() {
           })}
         </nav>
 
-        {/* Zone 3: Theme toggle & Primary Export action */}
+        {/* Zone 3: Shortcuts, Theme toggle & Primary Export action */}
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShortcutsOpen(true)}
+            aria-label="Open keyboard shortcuts"
+            title="Keyboard shortcuts (Cmd+/ or Ctrl+/)"
+            className="hidden sm:inline-flex w-9 h-9 items-center justify-center rounded-lg border border-slate-200 dark:border-[#2B303C] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors shrink-0"
+          >
+            <Keyboard className="w-4 h-4" />
+          </button>
           <button
             type="button"
             onClick={toggleTheme}
@@ -333,6 +384,15 @@ export default function App() {
             />
           )}
 
+          {section === 'testing' && (
+            <TestingView
+              kit={kit}
+              theme={theme}
+              accentHex={tokens.accentHex}
+              onKitChange={setKit}
+            />
+          )}
+
           {section === 'templates' && (
             <TemplatesView onLoadTemplate={handleLoadTemplate} />
           )}
@@ -361,6 +421,16 @@ export default function App() {
           )}
         </main>
       </div>
+
+      <ShortcutsModal
+        open={shortcutsOpen}
+        onClose={() => setShortcutsOpen(false)}
+        onNavigate={(target) => {
+          setSection(target);
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }}
+        onToggleTheme={toggleTheme}
+      />
     </div>
   );
 }
