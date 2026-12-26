@@ -1,5 +1,5 @@
-import { getComponentById, getDefaultProps } from '../data/components';
-import { KIT_PRESETS } from '../data/tokens';
+import { getComponentById, getDefaultProps } from "../data/components";
+import { KIT_PRESETS } from "../data/tokens";
 import {
   ComponentDoc,
   CustomTokenState,
@@ -8,34 +8,34 @@ import {
   KitPreset,
   PlatformTarget,
   ThemeMode,
-} from '../types/rune';
+} from "../types/rune";
 
 export function sanitizeCrateName(raw: string): string {
   const cleaned = raw
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  if (!cleaned) return 'my-rune-app';
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  if (!cleaned) return "my-rune-app";
   if (/^[0-9]/.test(cleaned)) return `app-${cleaned}`;
   return cleaned;
 }
 
 export function crateModuleIdent(crateName: string): string {
-  return sanitizeCrateName(crateName).replace(/-/g, '_');
+  return sanitizeCrateName(crateName).replace(/-/g, "_");
 }
 
 export function componentFileStem(componentId: string): string {
-  return componentId.replace(/-/g, '_');
+  return componentId.replace(/-/g, "_");
 }
 
 export function generateHeadlessCommand(
   component: ComponentDoc,
   theme: ThemeMode,
   kit: KitPreset,
-  storySuffix?: string
+  storySuffix?: string,
 ): string {
-  const suffix = storySuffix || component.stories[0]?.sceneSuffix || 'default';
+  const suffix = storySuffix || component.stories[0]?.sceneSuffix || "default";
   const sceneId = `${component.scenePrefix}--${suffix}`;
   return `cargo run -p kit-gallery -- --scene ${sceneId} --snap target/${component.id}.png --theme ${theme} --kit ${kit} --size 720x320`;
 }
@@ -46,20 +46,25 @@ export function generateComponentSnippet(
   platform: PlatformTarget,
   kit: KitPreset,
   theme: ThemeMode,
-  accentHex?: string
+  accentHex?: string,
 ): string {
-  const coreSnippet = component.buildSnippet(props, { platform, kit, theme, accentHex });
+  const coreSnippet = component.buildSnippet(props, {
+    platform,
+    kit,
+    theme,
+    accentHex,
+  });
   const kitCtor =
-    kit === 'neutral'
+    kit === "neutral"
       ? `Kit::neutral_${theme}()`
-      : kit === 'opencode'
+      : kit === "opencode"
         ? `Kit::opencode_${theme}()`
-        : `crate::theme::custom_kit(ThemeMode::${theme === 'dark' ? 'Dark' : 'Light'})`;
+        : `crate::theme::custom_kit(ThemeMode::${theme === "dark" ? "Dark" : "Light"})`;
 
   const targetWrapper =
-    platform === 'desktop'
+    platform === "desktop"
       ? `// Desktop entry (macOS / Windows / Linux via wgpu)\npub fn main() -> rune::Result<()> {\n    rune::run(AppState::default(), |s, _cx| {\n        let k = ${kitCtor};\n        render_view(s, &k)\n    })\n}`
-      : platform === 'android'
+      : platform === "android"
         ? `// Android entry (CDYLIB via NDK & wgpu Vulkan)\n#[cfg(target_os = "android")]\n#[no_mangle]\npub fn android_main(app: rune::android::AndroidApp) {\n    rune::android::run(app, AppState::default(), |s, _cx| {\n        let k = ${kitCtor};\n        // Enforce 44dp minimum touch target inset padding\n        safe_area(render_view(s, &k))\n    });\n}`
         : `// Web (Wasm) entry (canvas mount via WebGPU / WebGL2)\n#[cfg(target_arch = "wasm32")]\n#[wasm_bindgen::prelude::wasm_bindgen(start)]\npub fn start_web() {\n    rune::web::mount("#rune-canvas", AppState::default(), |s, _cx| {\n        let k = ${kitCtor};\n        render_view(s, &k)\n    });\n}`;
 
@@ -71,12 +76,13 @@ export function generateCargoToml(
   version: string,
   targets: PlatformTarget[],
   componentIds: string[],
-  kit: KitPreset
+  kit: KitPreset,
 ): string {
   const pkgName = sanitizeCrateName(projectName);
   const libName = crateModuleIdent(pkgName);
-  const safeVersion = version.trim() || '0.1.0';
-  const effectiveTargets = targets.length > 0 ? targets : (['desktop'] as PlatformTarget[]);
+  const safeVersion = version.trim() || "0.1.0";
+  const effectiveTargets =
+    targets.length > 0 ? targets : (["desktop"] as PlatformTarget[]);
 
   const featureSet = new Set<string>();
   for (const id of componentIds) {
@@ -86,11 +92,14 @@ export function generateCargoToml(
   const featuresList = Array.from(featureSet).sort();
   const runeKitDep =
     featuresList.length > 0
-      ? `rune-kit = { git = "https://github.com/anomalyco/rune", branch = "dev", features = [${featuresList.map((f) => `"${f}"`).join(', ')}] }`
+      ? `rune-kit = { git = "https://github.com/anomalyco/rune", branch = "dev", features = [${featuresList.map((f) => `"${f}"`).join(", ")}] }`
       : `rune-kit = { git = "https://github.com/anomalyco/rune", branch = "dev" }`;
 
   const crateTypes: string[] = ['"rlib"'];
-  if (effectiveTargets.includes('android') || effectiveTargets.includes('web')) {
+  if (
+    effectiveTargets.includes("android") ||
+    effectiveTargets.includes("web")
+  ) {
     crateTypes.push('"cdylib"');
   }
 
@@ -103,67 +112,71 @@ export function generateCargoToml(
     ``,
     `[lib]`,
     `name = "${libName}"`,
-    `crate-type = [${crateTypes.join(', ')}]`,
+    `crate-type = [${crateTypes.join(", ")}]`,
     ``,
   ];
 
-  if (effectiveTargets.includes('desktop')) {
-    lines.push(
-      `[[bin]]`,
-      `name = "${pkgName}"`,
-      `path = "src/main.rs"`,
-      ``
-    );
+  if (effectiveTargets.includes("desktop")) {
+    lines.push(`[[bin]]`, `name = "${pkgName}"`, `path = "src/main.rs"`, ``);
   }
 
   lines.push(
     `[dependencies]`,
     `rune = { git = "https://github.com/anomalyco/rune", branch = "dev" }`,
     runeKitDep,
-    ``
+    ``,
   );
 
-  if (effectiveTargets.includes('web')) {
+  if (effectiveTargets.includes("web")) {
     lines.push(
       `[target.'cfg(target_arch = "wasm32")'.dependencies]`,
       `wasm-bindgen = "0.2"`,
       `console_error_panic_hook = "0.1"`,
-      ``
+      ``,
     );
   }
 
-  if (effectiveTargets.includes('android')) {
+  if (effectiveTargets.includes("android")) {
     lines.push(
       `[target.'cfg(target_os = "android")'.dependencies]`,
       `android-activity = { version = "0.6", features = ["native-activity"] }`,
-      ``
+      ``,
     );
   }
 
-  return lines.join('\n').trimEnd() + '\n';
+  return lines.join("\n").trimEnd() + "\n";
 }
 
-export function generateThemeRust(tokens: CustomTokenState, kitPreset?: KitPreset): string {
+export function generateThemeRust(
+  tokens: CustomTokenState,
+  kitPreset?: KitPreset,
+): string {
   const baseKey = kitPreset || tokens.kitBase;
   const preset = KIT_PRESETS[baseKey];
   const rSm = Math.max(0, Math.round(preset.radiusSm * tokens.radiusScale));
   const rMd = Math.max(0, Math.round(preset.radiusMd * tokens.radiusScale));
   const rLg = Math.max(0, Math.round(preset.radiusLg * tokens.radiusScale));
   const spring =
-    tokens.motionProfile === 'snappy'
-      ? 'Spring::new(480.0, 38.0)'
-      : tokens.motionProfile === 'balanced'
-        ? 'Spring::new(380.0, 32.0)'
-        : 'Spring::new(260.0, 24.0)';
+    tokens.motionProfile === "snappy"
+      ? "Spring::new(480.0, 38.0)"
+      : tokens.motionProfile === "balanced"
+        ? "Spring::new(380.0, 32.0)"
+        : "Spring::new(260.0, 24.0)";
   const shadow =
-    tokens.elevationDepth === 'flat'
-      ? 'Elevation::flat()'
-      : tokens.elevationDepth === 'subtle'
-        ? 'Elevation::subtle()'
-        : 'Elevation::elevated()';
+    tokens.elevationDepth === "flat"
+      ? "Elevation::flat()"
+      : tokens.elevationDepth === "subtle"
+        ? "Elevation::subtle()"
+        : "Elevation::elevated()";
 
-  const lightAccent = baseKey === 'palette' || tokens.surfaceLight ? tokens.accentHex : preset.accentLight;
-  const darkAccent = baseKey === 'palette' || tokens.surfaceDark ? tokens.accentHex : preset.accentDark;
+  const lightAccent =
+    baseKey === "palette" || tokens.surfaceLight
+      ? tokens.accentHex
+      : preset.accentLight;
+  const darkAccent =
+    baseKey === "palette" || tokens.surfaceDark
+      ? tokens.accentHex
+      : preset.accentDark;
 
   const lightCanvas = tokens.canvasLight || preset.canvasLight;
   const lightSurface = tokens.surfaceLight || preset.surfaceLight;
@@ -217,7 +230,7 @@ pub fn custom_kit(mode: ThemeMode) -> Kit {
         elevation: ${shadow},
         motion: Motion {
             spring: ${spring},
-            duration_ms: ${tokens.motionProfile === 'snappy' ? 140 : tokens.motionProfile === 'balanced' ? 190 : 260},
+            duration_ms: ${tokens.motionProfile === "snappy" ? 140 : tokens.motionProfile === "balanced" ? 190 : 260},
         },
         type_scale: TypeScale::scaled(${tokens.fontScale.toFixed(2)}),
     }
@@ -228,7 +241,10 @@ pub fn custom_kit(mode: ThemeMode) -> Kit {
 export function generateExportBundle(options: ExportOptions): GeneratedFile[] {
   const pkgName = sanitizeCrateName(options.projectName);
   const modIdent = crateModuleIdent(pkgName);
-  const targets = options.targets.length > 0 ? options.targets : (['desktop'] as PlatformTarget[]);
+  const targets =
+    options.targets.length > 0
+      ? options.targets
+      : (["desktop"] as PlatformTarget[]);
   const uniqueIds = Array.from(new Set(options.componentIds));
   const selectedDocs = uniqueIds
     .map((id) => getComponentById(id))
@@ -237,16 +253,24 @@ export function generateExportBundle(options: ExportOptions): GeneratedFile[] {
   const files: GeneratedFile[] = [];
 
   files.push({
-    path: 'Cargo.toml',
-    language: 'toml',
-    description: 'Workspace crate manifest configured for selected targets and rune-kit features.',
-    content: generateCargoToml(pkgName, options.version, targets, uniqueIds, options.kit),
+    path: "Cargo.toml",
+    language: "toml",
+    description:
+      "Workspace crate manifest configured for selected targets and rune-kit features.",
+    content: generateCargoToml(
+      pkgName,
+      options.version,
+      targets,
+      uniqueIds,
+      options.kit,
+    ),
   });
 
   files.push({
-    path: 'src/theme.rs',
-    language: 'rust',
-    description: 'Semantic Kit design token implementation for light and dark themes.',
+    path: "src/theme.rs",
+    language: "rust",
+    description:
+      "Semantic Kit design token implementation for light and dark themes.",
     content: generateThemeRust(options.customTokens, options.kit),
   });
 
@@ -266,27 +290,28 @@ export function generateExportBundle(options: ExportOptions): GeneratedFile[] {
     });
     files.push({
       path: `src/components/${stem}.rs`,
-      language: 'rust',
+      language: "rust",
       description: `Generated ${doc.name} module matching ${doc.sourceFile}.`,
       content: `// Generated by RuneKit Studio for anomalyco/rune (${doc.modulePath})\n\nuse crate::AppState;\n\n${snippet}\n`,
     });
     viewChildren.push(
-      `        .child(col().gap(8.0)\n            .child(text("${doc.name}").bold())\n            .child(text("${doc.summary}").color(k.palette.text_muted)))`
+      `        .child(col().gap(8.0)\n            .child(text("${doc.name}").bold())\n            .child(text("${doc.summary}").color(k.palette.text_muted)))`,
     );
   }
 
   files.push({
-    path: 'src/components/mod.rs',
-    language: 'rust',
-    description: 'Module registry re-exporting all generated rune-kit components.',
+    path: "src/components/mod.rs",
+    language: "rust",
+    description:
+      "Module registry re-exporting all generated rune-kit components.",
     content:
       modExports.length > 0
-        ? modExports.join('\n') + '\n'
+        ? modExports.join("\n") + "\n"
         : `// Add components from RuneKit Studio to generate modules here.\n`,
   });
 
   // Shared src/lib.rs with optional Android & Web entrypoints
-  const androidBlock = targets.includes('android')
+  const androidBlock = targets.includes("android")
     ? `
 #[cfg(target_os = "android")]
 #[no_mangle]
@@ -294,9 +319,9 @@ pub fn android_main(app: rune::android::AndroidApp) {
     rune::android::run(app, AppState::default(), view);
 }
 `
-    : '';
+    : "";
 
-  const webBlock = targets.includes('web')
+  const webBlock = targets.includes("web")
     ? `
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen::prelude::wasm_bindgen(start)]
@@ -305,12 +330,13 @@ pub fn start_web() {
     rune::web::mount("#rune-canvas", AppState::default(), view);
 }
 `
-    : '';
+    : "";
 
   files.push({
-    path: 'src/lib.rs',
-    language: 'rust',
-    description: 'Shared reactive State, pure view() function, and mobile/web entrypoints.',
+    path: "src/lib.rs",
+    language: "rust",
+    description:
+      "Shared reactive State, pure view() function, and mobile/web entrypoints.",
     content: `pub mod components;
 pub mod theme;
 
@@ -358,32 +384,34 @@ pub fn view(s: &AppState, _cx: &mut Cx<AppState>) -> El<AppState> {
         )
 ${
   viewChildren.length > 0
-    ? viewChildren.join('\n')
+    ? viewChildren.join("\n")
     : `        .child(text("Ready to build with Rune UI.").color(k.palette.text_muted))`
 }
 }
 ${androidBlock}${webBlock}`,
   });
 
-  if (targets.includes('desktop')) {
+  if (targets.includes("desktop")) {
     files.push({
-      path: 'src/main.rs',
-      language: 'rust',
-      description: 'Native desktop entry point supporting headless --snap CLI automatically.',
+      path: "src/main.rs",
+      language: "rust",
+      description:
+        "Native desktop entry point supporting headless --snap CLI automatically.",
       content: `use ${modIdent}::{view, AppState};
 
 fn main() -> rune::Result<()> {
     let mut state = AppState::default();
-    state.dark_mode = ${options.theme === 'dark'};
+    state.dark_mode = ${options.theme === "dark"};
     rune::run(state, view)
 }
 `,
     });
 
     files.push({
-      path: '.cargo/config.toml',
-      language: 'toml',
-      description: 'Cargo workspace aliases and wgpu build defaults for native desktop targets.',
+      path: ".cargo/config.toml",
+      language: "toml",
+      description:
+        "Cargo workspace aliases and wgpu build defaults for native desktop targets.",
       content: `[alias]
 run-desktop = "run --bin ${pkgName}"
 snap = "run --example gallery -- --snap target/preview.png --theme ${options.theme}"
@@ -394,39 +422,42 @@ RUST_LOG = "info,${modIdent}=debug"
     });
 
     files.push({
-      path: 'scripts/build-desktop.sh',
-      language: 'bash',
-      description: 'Shell script to build the native desktop binary and verify headless snapshot rendering.',
+      path: "scripts/build-desktop.sh",
+      language: "bash",
+      description:
+        "Shell script to build the native desktop binary and verify headless snapshot rendering.",
       content: `#!/usr/bin/env bash
 set -euo pipefail
 
 cargo build --release --bin ${pkgName}
-${options.includeGalleryExample ? `cargo run --example gallery -- --snap target/preview.png --theme ${options.theme}\n` : ''}`,
+${options.includeGalleryExample ? `cargo run --example gallery -- --snap target/preview.png --theme ${options.theme}\n` : ""}`,
     });
   }
 
   if (options.includeGalleryExample) {
     const first = selectedDocs[0];
     files.push({
-      path: 'examples/gallery.rs',
-      language: 'rust',
-      description: 'Headless-ready component showcase matching anomalyco/rune/examples/kit-gallery.',
+      path: "examples/gallery.rs",
+      language: "rust",
+      description:
+        "Headless-ready component showcase matching anomalyco/rune/examples/kit-gallery.",
       content: `use ${modIdent}::{view, AppState};
 
 fn main() -> rune::Result<()> {
     // Run headlessly:
-    // cargo run --example gallery -- --snap target/preview.png --theme ${options.theme}${first ? ` --scene ${first.scenePrefix}--default` : ''}
+    // cargo run --example gallery -- --snap target/preview.png --theme ${options.theme}${first ? ` --scene ${first.scenePrefix}--default` : ""}
     rune::run(AppState::default(), view)
 }
 `,
     });
   }
 
-  if (targets.includes('android')) {
+  if (targets.includes("android")) {
     files.push({
-      path: 'android/AndroidManifest.xml',
-      language: 'html',
-      description: 'Android NativeActivity manifest wired to your compiled cdylib library.',
+      path: "android/AndroidManifest.xml",
+      language: "html",
+      description:
+        "Android NativeActivity manifest wired to your compiled cdylib library.",
       content: `<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="dev.runekit.${modIdent}">
@@ -452,9 +483,10 @@ fn main() -> rune::Result<()> {
     });
 
     files.push({
-      path: 'android/build.gradle.kts',
-      language: 'markdown',
-      description: 'Gradle template referencing cargo-ndk arm64-v8a native libraries.',
+      path: "android/build.gradle.kts",
+      language: "markdown",
+      description:
+        "Gradle template referencing cargo-ndk arm64-v8a native libraries.",
       content: `plugins {
     id("com.android.application") version "8.7.0"
 }
@@ -467,7 +499,7 @@ android {
         applicationId = "dev.runekit.${modIdent}"
         minSdk = 26
         targetSdk = 35
-        versionName = "${options.version || '0.1.0'}"
+        versionName = "${options.version || "0.1.0"}"
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
         }
@@ -479,9 +511,10 @@ android {
     });
 
     files.push({
-      path: 'scripts/build-android.sh',
-      language: 'bash',
-      description: 'Builds the Android Vulkan cdylib into android/src/main/jniLibs.',
+      path: "scripts/build-android.sh",
+      language: "bash",
+      description:
+        "Builds the Android Vulkan cdylib into android/src/main/jniLibs.",
       content: `#!/usr/bin/env bash
 set -euo pipefail
 
@@ -490,11 +523,12 @@ cargo ndk -t arm64-v8a -o android/src/main/jniLibs build --release
     });
   }
 
-  if (targets.includes('web')) {
+  if (targets.includes("web")) {
     files.push({
-      path: 'index.html',
-      language: 'html',
-      description: 'WebAssembly host document mounting the Rune WebGPU/WebGL2 canvas.',
+      path: "index.html",
+      language: "html",
+      description:
+        "WebAssembly host document mounting the Rune WebGPU/WebGL2 canvas.",
       content: `<!doctype html>
 <html lang="en">
   <head>
@@ -517,9 +551,10 @@ cargo ndk -t arm64-v8a -o android/src/main/jniLibs build --release
     });
 
     files.push({
-      path: 'scripts/build-web.sh',
-      language: 'bash',
-      description: 'Compiles the crate to WebAssembly via wasm-pack for static hosting.',
+      path: "scripts/build-web.sh",
+      language: "bash",
+      description:
+        "Compiles the crate to WebAssembly via wasm-pack for static hosting.",
       content: `#!/usr/bin/env bash
 set -euo pipefail
 
@@ -529,37 +564,43 @@ wasm-pack build --target web --out-dir pkg --release
   }
 
   const runCmds: string[] = [];
-  if (targets.includes('desktop')) {
+  if (targets.includes("desktop")) {
     runCmds.push(`# Run Desktop (native wgpu)\ncargo run`);
     if (options.includeGalleryExample) {
-      runCmds.push(`# Render headless PNG snapshot\ncargo run --example gallery -- --snap target/gallery.png --theme ${options.theme}`);
+      runCmds.push(
+        `# Render headless PNG snapshot\ncargo run --example gallery -- --snap target/gallery.png --theme ${options.theme}`,
+      );
     }
   }
-  if (targets.includes('web')) {
-    runCmds.push(`# Build WebAssembly bundle\nwasm-pack build --target web --out-dir pkg`);
+  if (targets.includes("web")) {
+    runCmds.push(
+      `# Build WebAssembly bundle\nwasm-pack build --target web --out-dir pkg`,
+    );
   }
-  if (targets.includes('android')) {
-    runCmds.push(`# Build Android native library\ncargo ndk -t arm64-v8a build --release`);
+  if (targets.includes("android")) {
+    runCmds.push(
+      `# Build Android native library\ncargo ndk -t arm64-v8a build --release`,
+    );
   }
 
   files.push({
-    path: 'README.md',
-    language: 'markdown',
-    description: 'Project setup and cross-platform build instructions.',
+    path: "README.md",
+    language: "markdown",
+    description: "Project setup and cross-platform build instructions.",
     content: `# ${pkgName}
 
 Generated with **RuneKit Studio** for [\`anomalyco/rune\`](https://github.com/anomalyco/rune) (\`rune-kit\`).
 
 ## Targets
-${targets.map((t) => `- ${t === 'desktop' ? 'Desktop (macOS / Windows / Linux)' : t === 'android' ? 'Android (NDK / wgpu Vulkan)' : 'Web (Wasm / WebGPU)'}`).join('\n')}
+${targets.map((t) => `- ${t === "desktop" ? "Desktop (macOS / Windows / Linux)" : t === "android" ? "Android (NDK / wgpu Vulkan)" : "Web (Wasm / WebGPU)"}`).join("\n")}
 
 ## Included Components (${selectedDocs.length})
-${selectedDocs.map((d) => `- \`${d.name}\` (\`${d.modulePath}\`)`).join('\n') || '- None yet'}
+${selectedDocs.map((d) => `- \`${d.name}\` (\`${d.modulePath}\`)`).join("\n") || "- None yet"}
 
 ## Quick Start
 
 \`\`\`bash
-${runCmds.join('\n\n')}
+${runCmds.join("\n\n")}
 \`\`\`
 `,
   });
@@ -576,15 +617,20 @@ export interface ArchiveSummary {
 
 export function summarizeArchive(files: GeneratedFile[]): ArchiveSummary {
   const encoder = new TextEncoder();
-  const totalBytes = files.reduce((sum, f) => sum + encoder.encode(f.content).length, 0);
+  const totalBytes = files.reduce(
+    (sum, f) => sum + encoder.encode(f.content).length,
+    0,
+  );
   const formattedSize =
-    totalBytes < 1024 ? `${totalBytes} B` : `${(totalBytes / 1024).toFixed(1)} KB`;
+    totalBytes < 1024
+      ? `${totalBytes} B`
+      : `${(totalBytes / 1024).toFixed(1)} KB`;
   const platformTemplateCount = files.filter(
     (f) =>
-      f.path.startsWith('android/') ||
-      f.path.startsWith('scripts/') ||
-      f.path === '.cargo/config.toml' ||
-      f.path === 'index.html'
+      f.path.startsWith("android/") ||
+      f.path.startsWith("scripts/") ||
+      f.path === ".cargo/config.toml" ||
+      f.path === "index.html",
   ).length;
   return {
     fileCount: files.length,
@@ -593,4 +639,3 @@ export function summarizeArchive(files: GeneratedFile[]): ArchiveSummary {
     platformTemplateCount,
   };
 }
-

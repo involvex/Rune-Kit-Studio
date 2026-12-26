@@ -1,4 +1,4 @@
-import { type ChangeEvent, useId, useMemo, useRef, useState } from 'react';
+import { type ChangeEvent, useId, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Archive,
@@ -23,10 +23,15 @@ import {
   Trash2,
   Upload,
   Wand2,
-} from 'lucide-react';
-import { ACCENT_SWATCHES, getContrastInk, KIT_PRESETS } from '../data/tokens';
-import { CustomTokenState, KitPreset, PlatformTarget, ThemeMode } from '../types/rune';
-import { generateThemeRust } from '../utils/rustGenerator';
+} from "lucide-react";
+import { ACCENT_SWATCHES, getContrastInk, KIT_PRESETS } from "../data/tokens";
+import {
+  CustomTokenState,
+  KitPreset,
+  PlatformTarget,
+  ThemeMode,
+} from "../types/rune";
+import { generateThemeRust } from "../utils/rustGenerator";
 import {
   CURATED_THEME_PRESETS,
   deleteThemeFromStorage,
@@ -41,8 +46,8 @@ import {
   saveThemeToStorage,
   SEED_INSPIRATIONS,
   serializeThemeJson,
-} from '../utils/themeGenerator';
-import { CodeBlock } from './CodeBlock';
+} from "../utils/themeGenerator";
+import { CodeBlock } from "./CodeBlock";
 
 interface TokensViewProps {
   tokens: CustomTokenState;
@@ -51,39 +56,64 @@ interface TokensViewProps {
   onApplyKit: (kit: KitPreset) => void;
 }
 
-export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }: TokensViewProps) {
+export function TokensView({
+  tokens,
+  theme: studioTheme,
+  onChange,
+  onApplyKit,
+}: TokensViewProps) {
   const seedInputId = useId();
   const radiusInputId = useId();
   const fontInputId = useId();
-  const [activeTab, setActiveTab] = useState<'preview' | 'code' | 'saved'>('preview');
-  const [previewLayout, setPreviewLayout] = useState<'split' | 'light' | 'dark'>('split');
-  const [colorModeTab, setColorModeTab] = useState<'light' | 'dark'>('light');
-  const [seedColor, setSeedColor] = useState<string>(tokens.accentHex || '#D9480F');
-  const [harmonyMode, setHarmonyMode] = useState<HarmonyMode>('analogous');
-  const [previewPlatform, setPreviewPlatform] = useState<PlatformTarget>('desktop');
-  const [themeNameInput, setThemeNameInput] = useState<string>(tokens.themeName || 'Custom Theme');
-  const [savedThemes, setSavedThemes] = useState<SavedCustomTheme[]>(() => loadSavedThemesFromStorage());
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [activeTab, setActiveTab] = useState<"preview" | "code" | "saved">(
+    "preview",
+  );
+  const [previewLayout, setPreviewLayout] = useState<
+    "split" | "light" | "dark"
+  >("split");
+  const [colorModeTab, setColorModeTab] = useState<"light" | "dark">("light");
+  const [seedColor, setSeedColor] = useState<string>(
+    tokens.accentHex || "#D9480F",
+  );
+  const [harmonyMode, setHarmonyMode] = useState<HarmonyMode>("analogous");
+  const [previewPlatform, setPreviewPlatform] =
+    useState<PlatformTarget>("desktop");
+  const [themeNameInput, setThemeNameInput] = useState<string>(
+    tokens.themeName || "Custom Theme",
+  );
+  const [savedThemes, setSavedThemes] = useState<SavedCustomTheme[]>(() =>
+    loadSavedThemesFromStorage(),
+  );
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
-  const [testInputVal, setTestInputVal] = useState('Build with Rune');
+  const [testInputVal, setTestInputVal] = useState("Build with Rune");
   const [testSwitchOn, setTestSwitchOn] = useState(true);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const preset = KIT_PRESETS[tokens.kitBase];
-  const generatedCode = useMemo(() => generateThemeRust(tokens, tokens.kitBase), [tokens]);
+  const generatedCode = useMemo(
+    () => generateThemeRust(tokens, tokens.kitBase),
+    [tokens],
+  );
   const contrastReport = useMemo(() => evaluateThemeContrast(tokens), [tokens]);
 
   const rSm = Math.max(0, Math.round(preset.radiusSm * tokens.radiusScale));
   const rMd = Math.max(0, Math.round(preset.radiusMd * tokens.radiusScale));
   const rLg = Math.max(0, Math.round(preset.radiusLg * tokens.radiusScale));
 
-  const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+  const showToast = (
+    message: string,
+    type: "success" | "error" = "success",
+  ) => {
     setFeedback({ type, message });
     window.setTimeout(() => setFeedback(null), 2800);
   };
 
-  const handleApplyPreset = (def: typeof CURATED_THEME_PRESETS[0]) => {
+  const handleApplyPreset = (def: (typeof CURATED_THEME_PRESETS)[0]) => {
     onChange({ ...def.tokens });
     onApplyKit(def.tokens.kitBase);
     setSeedColor(def.seedHex);
@@ -94,23 +124,25 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
   const handleGenerateFromSeed = () => {
     const next = generateThemeFromSeed(seedColor, {
       harmony: harmonyMode,
-      kitBase: 'palette',
-      themeName: themeNameInput.toLowerCase().replace(/[^a-z0-9_]+/g, '_') || 'generated_theme',
+      kitBase: "palette",
+      themeName:
+        themeNameInput.toLowerCase().replace(/[^a-z0-9_]+/g, "_") ||
+        "generated_theme",
       radiusScale: tokens.radiusScale,
       elevationDepth: tokens.elevationDepth,
       motionProfile: tokens.motionProfile,
     });
     onChange(next);
-    onApplyKit('palette');
+    onApplyKit("palette");
     showToast(`Generated harmonious ${harmonyMode} theme from ${seedColor}.`);
   };
 
   const handleRandomize = () => {
     const random = generateRandomTheme();
     onChange(random);
-    onApplyKit('palette');
+    onApplyKit("palette");
     setSeedColor(random.accentHex);
-    setThemeNameInput('Surprise Theme');
+    setThemeNameInput("Surprise Theme");
     showToast(`Generated surprise ${random.motionProfile} theme.`);
   };
 
@@ -120,8 +152,8 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
       kitBase: tokens.kitBase,
       accentHex: base.accentLight,
       radiusScale: 1.0,
-      elevationDepth: 'subtle',
-      motionProfile: 'snappy',
+      elevationDepth: "subtle",
+      motionProfile: "snappy",
       fontScale: 1.0,
       themeName: `${tokens.kitBase}_default`,
       surfaceLight: undefined,
@@ -140,7 +172,7 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
   };
 
   const handleSaveTheme = () => {
-    const trimmed = themeNameInput.trim() || 'My Custom Theme';
+    const trimmed = themeNameInput.trim() || "My Custom Theme";
     const saved: SavedCustomTheme = {
       id: `theme-${Date.now().toString(36)}`,
       name: trimmed,
@@ -167,37 +199,39 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
   };
 
   const handleDownloadThemeRust = () => {
-    const blob = new Blob([generatedCode], { type: 'text/rust;charset=utf-8' });
+    const blob = new Blob([generatedCode], { type: "text/rust;charset=utf-8" });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = url;
-    a.download = 'theme.rs';
+    a.download = "theme.rs";
     a.click();
     URL.revokeObjectURL(url);
-    showToast('Downloaded theme.rs');
+    showToast("Downloaded theme.rs");
   };
 
   const handleDownloadThemeJson = () => {
     const jsonStr = serializeThemeJson(tokens, themeNameInput);
-    const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+    const blob = new Blob([jsonStr], {
+      type: "application/json;charset=utf-8",
+    });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = url;
-    a.download = `${themeNameInput.toLowerCase().replace(/[^a-z0-9_-]+/g, '-') || 'rune-theme'}.json`;
+    a.download = `${themeNameInput.toLowerCase().replace(/[^a-z0-9_-]+/g, "-") || "rune-theme"}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast('Exported theme JSON preset.');
+    showToast("Exported theme JSON preset.");
   };
 
   const handleImportThemeFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    e.target.value = '';
+    e.target.value = "";
     if (!file) return;
     try {
       const text = await file.text();
       const parsed = parseThemeJson(text);
       if (!parsed.ok) {
-        showToast(parsed.error, 'error');
+        showToast(parsed.error, "error");
         return;
       }
       onChange(parsed.value);
@@ -206,7 +240,7 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
       setThemeNameInput(parsed.value.name);
       showToast(`Imported and applied "${parsed.value.name}".`);
     } catch {
-      showToast('Could not parse the selected JSON theme file.', 'error');
+      showToast("Could not parse the selected JSON theme file.", "error");
     }
   };
 
@@ -214,10 +248,10 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
     try {
       await navigator.clipboard.writeText(generatedCode);
       setCopiedCode(true);
-      showToast('Copied theme.rs code to clipboard.');
+      showToast("Copied theme.rs code to clipboard.");
       window.setTimeout(() => setCopiedCode(false), 2000);
     } catch {
-      showToast('Failed to copy code to clipboard.', 'error');
+      showToast("Failed to copy code to clipboard.", "error");
     }
   };
 
@@ -253,7 +287,12 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
             Theme Generator
           </h1>
           <p className="mt-1.5 text-[14.5px] text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
-            Generate, fine-tune, and export custom RuneKit themes with real-time component previews, WCAG contrast verification, and full <code className="font-mono text-slate-800 dark:text-slate-200">src/theme.rs</code> code generation.
+            Generate, fine-tune, and export custom RuneKit themes with real-time
+            component previews, WCAG contrast verification, and full{" "}
+            <code className="font-mono text-slate-800 dark:text-slate-200">
+              src/theme.rs
+            </code>{" "}
+            code generation.
           </p>
         </div>
 
@@ -307,9 +346,9 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
         <div
           role="status"
           className={`px-4 py-2 rounded-lg text-xs font-medium flex items-center justify-between transition-all ${
-            feedback.type === 'error'
-              ? 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/40'
-              : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40'
+            feedback.type === "error"
+              ? "bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800/40"
+              : "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40"
           }`}
         >
           <span>{feedback.message}</span>
@@ -319,7 +358,10 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
       {/* Curated Theme Presets Strip */}
       <section aria-labelledby="curated-presets-title" className="space-y-2.5">
         <div className="flex items-center justify-between text-xs">
-          <span id="curated-presets-title" className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+          <span
+            id="curated-presets-title"
+            className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5"
+          >
             <Sparkles className="w-3.5 h-3.5 text-[#D9480F] dark:text-[#FB923C]" />
             <span>Curated Theme Presets</span>
           </span>
@@ -329,7 +371,9 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
         </div>
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
           {CURATED_THEME_PRESETS.map((def) => {
-            const isMatch = tokens.accentHex === def.tokens.accentHex && tokens.kitBase === def.tokens.kitBase;
+            const isMatch =
+              tokens.accentHex === def.tokens.accentHex &&
+              tokens.kitBase === def.tokens.kitBase;
             return (
               <button
                 key={def.id}
@@ -337,11 +381,14 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
                 onClick={() => handleApplyPreset(def)}
                 className={`inline-flex items-center gap-2 h-8 px-3 rounded-lg border text-xs font-medium transition-all whitespace-nowrap shrink-0 ${
                   isMatch
-                    ? 'border-[#D9480F] bg-[#D9480F]/10 text-[#C2410C] dark:text-[#FB923C] ring-1 ring-[#D9480F]/40'
-                    : 'border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#111318] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/10'
+                    ? "border-[#D9480F] bg-[#D9480F]/10 text-[#C2410C] dark:text-[#FB923C] ring-1 ring-[#D9480F]/40"
+                    : "border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#111318] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/10"
                 }`}
               >
-                <span className="w-2.5 h-2.5 rounded-full shrink-0 shadow-xs" style={{ backgroundColor: def.seedHex }} />
+                <span
+                  className="w-2.5 h-2.5 rounded-full shrink-0 shadow-xs"
+                  style={{ backgroundColor: def.seedHex }}
+                />
                 <span>{def.name}</span>
               </button>
             );
@@ -356,17 +403,23 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 id="harmony-gen-title" className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+            <h2
+              id="harmony-gen-title"
+              className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5"
+            >
               <Wand2 className="w-3.5 h-3.5 text-[#D9480F] dark:text-[#FB923C]" />
               <span>Algorithmic Harmony Generator</span>
             </h2>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Pick a seed color and harmony formula to mathematically generate an accessible, balanced light and dark palette.
+              Pick a seed color and harmony formula to mathematically generate
+              an accessible, balanced light and dark palette.
             </p>
           </div>
           <div className="flex items-center gap-1 text-[11px] font-mono text-slate-500 dark:text-slate-400">
             <span>Seed:</span>
-            <span className="font-semibold text-slate-800 dark:text-slate-200 uppercase">{seedColor}</span>
+            <span className="font-semibold text-slate-800 dark:text-slate-200 uppercase">
+              {seedColor}
+            </span>
           </div>
         </div>
 
@@ -405,7 +458,9 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
                   setHarmonyMode(item.harmony);
                 }}
                 className={`w-6 h-6 rounded-md transition-transform hover:scale-110 ${
-                  seedColor.toUpperCase() === item.hex.toUpperCase() ? 'ring-2 ring-[#D9480F] ring-offset-1' : ''
+                  seedColor.toUpperCase() === item.hex.toUpperCase()
+                    ? "ring-2 ring-[#D9480F] ring-offset-1"
+                    : ""
                 }`}
                 style={{ backgroundColor: item.hex }}
               />
@@ -422,7 +477,9 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
             <option value="analogous">Analogous (Harmonious Neighbor)</option>
             <option value="complementary">Complementary (High Contrast)</option>
             <option value="triadic">Triadic (Vibrant 3-Way)</option>
-            <option value="split-complementary">Split-Complementary (Balanced Accent)</option>
+            <option value="split-complementary">
+              Split-Complementary (Balanced Accent)
+            </option>
             <option value="monochromatic">Monochromatic (Clean Tone)</option>
           </select>
 
@@ -444,7 +501,10 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
           <div className="rounded-xl border border-slate-200 dark:border-[#232730] bg-white dark:bg-[#111318] p-5 space-y-5">
             {/* Theme Name & Save Header */}
             <div className="space-y-2">
-              <label htmlFor="theme-name-input" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label
+                htmlFor="theme-name-input"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
                 Theme Identifier
               </label>
               <div className="flex items-center gap-2">
@@ -472,7 +532,9 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
             {/* Base Kit Preset */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-700 dark:text-slate-300">Base Kit Preset</span>
+                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                  Base Kit Preset
+                </span>
                 <button
                   type="button"
                   onClick={handleResetToKitDefaults}
@@ -482,31 +544,37 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
                 </button>
               </div>
               <div className="grid grid-cols-3 gap-1.5 p-1 rounded-lg bg-slate-100 dark:bg-[#171A21]">
-                {(['neutral', 'opencode', 'palette'] as KitPreset[]).map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    onClick={() => {
-                      onChange({ ...tokens, kitBase: k });
-                      onApplyKit(k);
-                    }}
-                    className={`py-1.5 text-xs font-medium rounded-md capitalize transition-colors ${
-                      tokens.kitBase === k
-                        ? 'bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    {k}
-                  </button>
-                ))}
+                {(["neutral", "opencode", "palette"] as KitPreset[]).map(
+                  (k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => {
+                        onChange({ ...tokens, kitBase: k });
+                        onApplyKit(k);
+                      }}
+                      className={`py-1.5 text-xs font-medium rounded-md capitalize transition-colors ${
+                        tokens.kitBase === k
+                          ? "bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-xs"
+                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                      }`}
+                    >
+                      {k}
+                    </button>
+                  ),
+                )}
               </div>
             </div>
 
             {/* Primary Accent Color */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-700 dark:text-slate-300">Primary Accent</span>
-                <span className="font-mono text-xs text-slate-500 dark:text-slate-400 uppercase">{tokens.accentHex}</span>
+                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                  Primary Accent
+                </span>
+                <span className="font-mono text-xs text-slate-500 dark:text-slate-400 uppercase">
+                  {tokens.accentHex}
+                </span>
               </div>
               <div className="flex items-center gap-2">
                 <input
@@ -514,8 +582,8 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
                   value={tokens.accentHex}
                   onChange={(e) => {
                     const hex = e.target.value.toUpperCase();
-                    onChange({ ...tokens, kitBase: 'palette', accentHex: hex });
-                    onApplyKit('palette');
+                    onChange({ ...tokens, kitBase: "palette", accentHex: hex });
+                    onApplyKit("palette");
                   }}
                   className="w-8 h-8 rounded-lg cursor-pointer border-0 bg-transparent p-0"
                   aria-label="Custom accent color picker"
@@ -528,14 +596,19 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
                       title={swatch.name}
                       aria-label={`Select ${swatch.name} accent`}
                       onClick={() => {
-                        onChange({ ...tokens, kitBase: 'palette', accentHex: swatch.hex });
-                        onApplyKit('palette');
+                        onChange({
+                          ...tokens,
+                          kitBase: "palette",
+                          accentHex: swatch.hex,
+                        });
+                        onApplyKit("palette");
                       }}
                       style={{ backgroundColor: swatch.hex }}
                       className={`w-6 h-6 rounded-md transition-transform hover:scale-110 ${
-                        tokens.accentHex.toUpperCase() === swatch.hex.toUpperCase()
-                          ? 'ring-2 ring-[#D9480F] ring-offset-1'
-                          : ''
+                        tokens.accentHex.toUpperCase() ===
+                        swatch.hex.toUpperCase()
+                          ? "ring-2 ring-[#D9480F] ring-offset-1"
+                          : ""
                       }`}
                     />
                   ))}
@@ -546,15 +619,17 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
             {/* Semantic Palette Slots Customizer */}
             <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-[#232730]">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Semantic Slots</span>
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Semantic Slots
+                </span>
                 <div className="flex items-center p-0.5 rounded-md bg-slate-100 dark:bg-[#171A21] text-[11px]">
                   <button
                     type="button"
-                    onClick={() => setColorModeTab('light')}
+                    onClick={() => setColorModeTab("light")}
                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded font-medium ${
-                      colorModeTab === 'light'
-                        ? 'bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-xs'
-                        : 'text-slate-500 dark:text-slate-400'
+                      colorModeTab === "light"
+                        ? "bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-xs"
+                        : "text-slate-500 dark:text-slate-400"
                     }`}
                   >
                     <Sun className="w-3 h-3" />
@@ -562,11 +637,11 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
                   </button>
                   <button
                     type="button"
-                    onClick={() => setColorModeTab('dark')}
+                    onClick={() => setColorModeTab("dark")}
                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded font-medium ${
-                      colorModeTab === 'dark'
-                        ? 'bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-xs'
-                        : 'text-slate-500 dark:text-slate-400'
+                      colorModeTab === "dark"
+                        ? "bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-xs"
+                        : "text-slate-500 dark:text-slate-400"
                     }`}
                   >
                     <Moon className="w-3 h-3" />
@@ -577,31 +652,69 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
 
               {/* Slot Inputs */}
               {(() => {
-                const isLight = colorModeTab === 'light';
+                const isLight = colorModeTab === "light";
                 const currentVals = isLight ? lightVals : darkVals;
-                const slots: { key: string; label: string; val: string; tokenProp: keyof CustomTokenState }[] = [
-                  { key: 'canvas', label: 'Canvas Bg', val: currentVals.canvas, tokenProp: isLight ? 'canvasLight' : 'canvasDark' },
-                  { key: 'surface', label: 'Surface Container', val: currentVals.surface, tokenProp: isLight ? 'surfaceLight' : 'surfaceDark' },
-                  { key: 'border', label: 'Border', val: currentVals.border, tokenProp: isLight ? 'borderLight' : 'borderDark' },
-                  { key: 'text', label: 'Primary Text', val: currentVals.text, tokenProp: isLight ? 'textLight' : 'textDark' },
-                  { key: 'muted', label: 'Muted Text', val: currentVals.muted, tokenProp: isLight ? 'mutedLight' : 'mutedDark' },
+                const slots: {
+                  key: string;
+                  label: string;
+                  val: string;
+                  tokenProp: keyof CustomTokenState;
+                }[] = [
+                  {
+                    key: "canvas",
+                    label: "Canvas Bg",
+                    val: currentVals.canvas,
+                    tokenProp: isLight ? "canvasLight" : "canvasDark",
+                  },
+                  {
+                    key: "surface",
+                    label: "Surface Container",
+                    val: currentVals.surface,
+                    tokenProp: isLight ? "surfaceLight" : "surfaceDark",
+                  },
+                  {
+                    key: "border",
+                    label: "Border",
+                    val: currentVals.border,
+                    tokenProp: isLight ? "borderLight" : "borderDark",
+                  },
+                  {
+                    key: "text",
+                    label: "Primary Text",
+                    val: currentVals.text,
+                    tokenProp: isLight ? "textLight" : "textDark",
+                  },
+                  {
+                    key: "muted",
+                    label: "Muted Text",
+                    val: currentVals.muted,
+                    tokenProp: isLight ? "mutedLight" : "mutedDark",
+                  },
                 ];
 
                 return (
                   <div className="space-y-2 text-xs">
                     {slots.map((s) => (
-                      <div key={s.key} className="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-slate-50 dark:bg-[#14171D] border border-slate-100 dark:border-[#232730]">
+                      <div
+                        key={s.key}
+                        className="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-slate-50 dark:bg-[#14171D] border border-slate-100 dark:border-[#232730]"
+                      >
                         <div className="flex items-center gap-2 min-w-0">
                           <input
                             type="color"
                             value={s.val}
                             onChange={(e) => {
-                              onChange({ ...tokens, [s.tokenProp]: e.target.value.toUpperCase() });
+                              onChange({
+                                ...tokens,
+                                [s.tokenProp]: e.target.value.toUpperCase(),
+                              });
                             }}
                             className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0 shrink-0"
                             aria-label={`Pick ${s.label} color`}
                           />
-                          <span className="text-slate-700 dark:text-slate-300 truncate">{s.label}</span>
+                          <span className="text-slate-700 dark:text-slate-300 truncate">
+                            {s.label}
+                          </span>
                         </div>
                         <input
                           type="text"
@@ -623,7 +736,10 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
             {/* Geometry & Radius */}
             <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-[#232730]">
               <div className="flex items-center justify-between text-xs">
-                <label htmlFor={radiusInputId} className="font-semibold text-slate-700 dark:text-slate-300">
+                <label
+                  htmlFor={radiusInputId}
+                  className="font-semibold text-slate-700 dark:text-slate-300"
+                >
                   Corner Radius
                 </label>
                 <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
@@ -637,7 +753,9 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
                 max={1.6}
                 step={0.1}
                 value={tokens.radiusScale}
-                onChange={(e) => onChange({ ...tokens, radiusScale: Number(e.target.value) })}
+                onChange={(e) =>
+                  onChange({ ...tokens, radiusScale: Number(e.target.value) })
+                }
                 className="w-full accent-[#D9480F]"
               />
             </div>
@@ -645,7 +763,10 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
             {/* Typography Scale */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <label htmlFor={fontInputId} className="font-semibold text-slate-700 dark:text-slate-300">
+                <label
+                  htmlFor={fontInputId}
+                  className="font-semibold text-slate-700 dark:text-slate-300"
+                >
                   Type Scale
                 </label>
                 <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
@@ -659,24 +780,28 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
                 max={1.15}
                 step={0.05}
                 value={tokens.fontScale}
-                onChange={(e) => onChange({ ...tokens, fontScale: Number(e.target.value) })}
+                onChange={(e) =>
+                  onChange({ ...tokens, fontScale: Number(e.target.value) })
+                }
                 className="w-full accent-[#D9480F]"
               />
             </div>
 
             {/* Elevation & Shadow */}
             <div className="space-y-2">
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Elevation Depth</span>
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Elevation Depth
+              </span>
               <div className="grid grid-cols-3 gap-1.5 p-1 rounded-lg bg-slate-100 dark:bg-[#171A21]">
-                {(['flat', 'subtle', 'elevated'] as const).map((el) => (
+                {(["flat", "subtle", "elevated"] as const).map((el) => (
                   <button
                     key={el}
                     type="button"
                     onClick={() => onChange({ ...tokens, elevationDepth: el })}
                     className={`py-1.5 text-xs font-medium rounded-md capitalize transition-colors ${
                       tokens.elevationDepth === el
-                        ? 'bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400'
+                        ? "bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-xs"
+                        : "text-slate-600 dark:text-slate-400"
                     }`}
                   >
                     {el}
@@ -688,21 +813,27 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
             {/* Motion Dynamics */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-700 dark:text-slate-300">Motion Spring</span>
+                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                  Motion Spring
+                </span>
                 <span className="font-mono text-[11px] text-slate-400">
-                  {tokens.motionProfile === 'snappy' ? '140ms' : tokens.motionProfile === 'balanced' ? '190ms' : '260ms'}
+                  {tokens.motionProfile === "snappy"
+                    ? "140ms"
+                    : tokens.motionProfile === "balanced"
+                      ? "190ms"
+                      : "260ms"}
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-1.5 p-1 rounded-lg bg-slate-100 dark:bg-[#171A21]">
-                {(['snappy', 'balanced', 'relaxed'] as const).map((m) => (
+                {(["snappy", "balanced", "relaxed"] as const).map((m) => (
                   <button
                     key={m}
                     type="button"
                     onClick={() => onChange({ ...tokens, motionProfile: m })}
                     className={`py-1.5 text-xs font-medium rounded-md capitalize transition-colors ${
                       tokens.motionProfile === m
-                        ? 'bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400'
+                        ? "bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-xs"
+                        : "text-slate-600 dark:text-slate-400"
                     }`}
                   >
                     {m}
@@ -728,8 +859,13 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
                     className="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-[#14171D] border border-slate-100 dark:border-[#232730] text-xs"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: st.tokens.accentHex }} />
-                      <span className="font-medium text-slate-800 dark:text-slate-200 truncate">{st.name}</span>
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: st.tokens.accentHex }}
+                      />
+                      <span className="font-medium text-slate-800 dark:text-slate-200 truncate">
+                        {st.name}
+                      </span>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <button
@@ -763,11 +899,11 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
             <div className="flex items-center gap-1 text-xs">
               <button
                 type="button"
-                onClick={() => setActiveTab('preview')}
+                onClick={() => setActiveTab("preview")}
                 className={`inline-flex items-center gap-1.5 h-7 px-3 rounded-lg font-medium transition-colors ${
-                  activeTab === 'preview'
-                    ? 'bg-[#D9480F] text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  activeTab === "preview"
+                    ? "bg-[#D9480F] text-white shadow-xs"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
                 <Eye className="w-3.5 h-3.5" />
@@ -775,11 +911,11 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
               </button>
               <button
                 type="button"
-                onClick={() => setActiveTab('code')}
+                onClick={() => setActiveTab("code")}
                 className={`inline-flex items-center gap-1.5 h-7 px-3 rounded-lg font-medium transition-colors ${
-                  activeTab === 'code'
-                    ? 'bg-[#D9480F] text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  activeTab === "code"
+                    ? "bg-[#D9480F] text-white shadow-xs"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
                 <Code2 className="w-3.5 h-3.5" />
@@ -787,17 +923,17 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
               </button>
             </div>
 
-            {activeTab === 'preview' && (
+            {activeTab === "preview" && (
               <div className="flex items-center gap-2">
                 {/* Split vs Light vs Dark layout */}
                 <div className="flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#171A21] text-xs">
                   <button
                     type="button"
-                    onClick={() => setPreviewLayout('split')}
+                    onClick={() => setPreviewLayout("split")}
                     className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-medium ${
-                      previewLayout === 'split'
-                        ? 'bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-xs'
-                        : 'text-slate-500 dark:text-slate-400'
+                      previewLayout === "split"
+                        ? "bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-xs"
+                        : "text-slate-500 dark:text-slate-400"
                     }`}
                   >
                     <Columns2 className="w-3 h-3" />
@@ -805,11 +941,11 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
                   </button>
                   <button
                     type="button"
-                    onClick={() => setPreviewLayout('light')}
+                    onClick={() => setPreviewLayout("light")}
                     className={`inline-flex items-center gap-1 px-2 py-1 rounded-md font-medium ${
-                      previewLayout === 'light'
-                        ? 'bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-xs'
-                        : 'text-slate-500 dark:text-slate-400'
+                      previewLayout === "light"
+                        ? "bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-xs"
+                        : "text-slate-500 dark:text-slate-400"
                     }`}
                   >
                     <Sun className="w-3 h-3" />
@@ -817,11 +953,11 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
                   </button>
                   <button
                     type="button"
-                    onClick={() => setPreviewLayout('dark')}
+                    onClick={() => setPreviewLayout("dark")}
                     className={`inline-flex items-center gap-1 px-2 py-1 rounded-md font-medium ${
-                      previewLayout === 'dark'
-                        ? 'bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-xs'
-                        : 'text-slate-500 dark:text-slate-400'
+                      previewLayout === "dark"
+                        ? "bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-xs"
+                        : "text-slate-500 dark:text-slate-400"
                     }`}
                   >
                     <Moon className="w-3 h-3" />
@@ -831,25 +967,32 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
 
                 {/* Target platform preview selector */}
                 <div className="flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-[#171A21] text-xs">
-                  {(['desktop', 'android', 'web'] as PlatformTarget[]).map((p) => {
-                    const active = previewPlatform === p;
-                    const Icon = p === 'desktop' ? Monitor : p === 'android' ? Smartphone : Globe;
-                    return (
-                      <button
-                        key={p}
-                        type="button"
-                        onClick={() => setPreviewPlatform(p)}
-                        title={`Preview on ${p}`}
-                        className={`p-1.5 rounded-md ${
-                          active
-                            ? 'bg-white dark:bg-[#0F1115] text-[#D9480F] dark:text-[#FB923C] shadow-xs'
-                            : 'text-slate-500 dark:text-slate-400'
-                        }`}
-                      >
-                        <Icon className="w-3.5 h-3.5" />
-                      </button>
-                    );
-                  })}
+                  {(["desktop", "android", "web"] as PlatformTarget[]).map(
+                    (p) => {
+                      const active = previewPlatform === p;
+                      const Icon =
+                        p === "desktop"
+                          ? Monitor
+                          : p === "android"
+                            ? Smartphone
+                            : Globe;
+                      return (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => setPreviewPlatform(p)}
+                          title={`Preview on ${p}`}
+                          className={`p-1.5 rounded-md ${
+                            active
+                              ? "bg-white dark:bg-[#0F1115] text-[#D9480F] dark:text-[#FB923C] shadow-xs"
+                              : "text-slate-500 dark:text-slate-400"
+                          }`}
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                        </button>
+                      );
+                    },
+                  )}
                 </div>
               </div>
             )}
@@ -862,22 +1005,44 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
                 <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 <span>WCAG Contrast &amp; Accessibility Verification</span>
               </span>
-              <span className="text-[11px] font-mono text-slate-400">AA: &ge; 4.5:1 · AAA: &ge; 7.0:1</span>
+              <span className="text-[11px] font-mono text-slate-400">
+                AA: &ge; 4.5:1 · AAA: &ge; 7.0:1
+              </span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-xs">
               {[
-                { label: 'Light Text', metric: contrastReport.lightTextOnSurface },
-                { label: 'Light Accent', metric: contrastReport.lightAccentOnSurface },
-                { label: 'Light Muted', metric: contrastReport.lightMutedOnSurface },
-                { label: 'Dark Text', metric: contrastReport.darkTextOnSurface },
-                { label: 'Dark Accent', metric: contrastReport.darkAccentOnSurface },
-                { label: 'Dark Muted', metric: contrastReport.darkMutedOnSurface },
+                {
+                  label: "Light Text",
+                  metric: contrastReport.lightTextOnSurface,
+                },
+                {
+                  label: "Light Accent",
+                  metric: contrastReport.lightAccentOnSurface,
+                },
+                {
+                  label: "Light Muted",
+                  metric: contrastReport.lightMutedOnSurface,
+                },
+                {
+                  label: "Dark Text",
+                  metric: contrastReport.darkTextOnSurface,
+                },
+                {
+                  label: "Dark Accent",
+                  metric: contrastReport.darkAccentOnSurface,
+                },
+                {
+                  label: "Dark Muted",
+                  metric: contrastReport.darkMutedOnSurface,
+                },
               ].map(({ label, metric }) => (
                 <div
                   key={label}
                   className="p-2 rounded-lg bg-slate-50 dark:bg-[#14171D] border border-slate-100 dark:border-[#232730] space-y-1"
                 >
-                  <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">{label}</div>
+                  <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                    {label}
+                  </div>
                   <div className="flex items-baseline justify-between gap-1">
                     <span className="font-mono font-semibold text-slate-900 dark:text-white tabular-nums">
                       {metric.ratio}:1
@@ -885,13 +1050,13 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
                     <span
                       className={`text-[9.5px] font-semibold px-1 rounded ${
                         metric.passAAA
-                          ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                          ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300"
                           : metric.passAA
-                            ? 'bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
-                            : 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
+                            ? "bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300"
+                            : "bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300"
                       }`}
                     >
-                      {metric.passAAA ? 'AAA' : metric.passAA ? 'AA' : 'LOW'}
+                      {metric.passAAA ? "AAA" : metric.passAA ? "AA" : "LOW"}
                     </span>
                   </div>
                 </div>
@@ -900,26 +1065,31 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
           </div>
 
           {/* Active Tab: Interactive Showcase */}
-          {activeTab === 'preview' && (
+          {activeTab === "preview" && (
             <div
               className={`grid gap-4 ${
-                previewLayout === 'split' ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'
+                previewLayout === "split"
+                  ? "grid-cols-1 md:grid-cols-2"
+                  : "grid-cols-1"
               }`}
             >
-              {(previewLayout === 'split' ? (['light', 'dark'] as const) : [previewLayout]).map((mode) => {
-                const isDark = mode === 'dark';
+              {(previewLayout === "split"
+                ? (["light", "dark"] as const)
+                : [previewLayout]
+              ).map((mode) => {
+                const isDark = mode === "dark";
                 const cv = isDark ? darkVals : lightVals;
                 const inkContrast = getContrastInk(cv.accent);
                 const shadow =
-                  tokens.elevationDepth === 'elevated'
+                  tokens.elevationDepth === "elevated"
                     ? isDark
-                      ? '0 12px 28px -6px rgba(0,0,0,0.6)'
-                      : '0 10px 24px -4px rgba(15,23,42,0.1)'
-                    : tokens.elevationDepth === 'subtle'
+                      ? "0 12px 28px -6px rgba(0,0,0,0.6)"
+                      : "0 10px 24px -4px rgba(15,23,42,0.1)"
+                    : tokens.elevationDepth === "subtle"
                       ? isDark
-                        ? '0 3px 8px -1px rgba(0,0,0,0.4)'
-                        : '0 2px 6px -1px rgba(15,23,42,0.06)'
-                      : 'none';
+                        ? "0 3px 8px -1px rgba(0,0,0,0.4)"
+                        : "0 2px 6px -1px rgba(15,23,42,0.06)"
+                      : "none";
 
                 return (
                   <div
@@ -933,8 +1103,13 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
                     className="p-5 border space-y-4 transition-colors"
                   >
                     {/* Header bar of theme card */}
-                    <div className="flex items-center justify-between text-xs font-mono" style={{ color: cv.muted }}>
-                      <span className="capitalize font-semibold">{mode} Mode</span>
+                    <div
+                      className="flex items-center justify-between text-xs font-mono"
+                      style={{ color: cv.muted }}
+                    >
+                      <span className="capitalize font-semibold">
+                        {mode} Mode
+                      </span>
                       <span>
                         r: {rSm}/{rMd}/{rLg}px · {tokens.motionProfile}
                       </span>
@@ -958,8 +1133,18 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
                           >
                             Rune Platform Shell
                           </div>
-                          <p style={{ color: cv.muted, fontSize: `${12.5 * tokens.fontScale}px` }} className="mt-0.5">
-                            Targeting <span className="capitalize font-mono">{previewPlatform}</span> with runtime Kit palette.
+                          <p
+                            style={{
+                              color: cv.muted,
+                              fontSize: `${12.5 * tokens.fontScale}px`,
+                            }}
+                            className="mt-0.5"
+                          >
+                            Targeting{" "}
+                            <span className="capitalize font-mono">
+                              {previewPlatform}
+                            </span>{" "}
+                            with runtime Kit palette.
                           </p>
                         </div>
                         <span
@@ -1027,7 +1212,10 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
                         </div>
 
                         {/* Interactive Toggle Switch */}
-                        <label className="inline-flex items-center gap-2 cursor-pointer select-none text-xs" style={{ color: cv.muted }}>
+                        <label
+                          className="inline-flex items-center gap-2 cursor-pointer select-none text-xs"
+                          style={{ color: cv.muted }}
+                        >
                           <span>Live State</span>
                           <input
                             type="checkbox"
@@ -1037,15 +1225,19 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
                           />
                           <span
                             style={{
-                              backgroundColor: testSwitchOn ? cv.accent : cv.border,
-                              borderRadius: '9999px',
+                              backgroundColor: testSwitchOn
+                                ? cv.accent
+                                : cv.border,
+                              borderRadius: "9999px",
                             }}
                             className="relative w-8 h-4.5 inline-block transition-colors"
                           >
                             <span
                               style={{
-                                transform: testSwitchOn ? 'translateX(14px)' : 'translateX(2px)',
-                                borderRadius: '9999px',
+                                transform: testSwitchOn
+                                  ? "translateX(14px)"
+                                  : "translateX(2px)",
+                                borderRadius: "9999px",
                               }}
                               className="absolute top-0.5 w-3.5 h-3.5 bg-white transition-transform shadow-xs"
                             />
@@ -1062,9 +1254,16 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
                         }}
                         className="p-2.5 border flex items-center gap-2 text-xs"
                       >
-                        <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: cv.accent }} />
-                        <span style={{ color: cv.text }} className="text-[11.5px] font-medium leading-relaxed">
-                          Kit palette synchronized with native <code className="font-mono">rune::Color</code>.
+                        <Sparkles
+                          className="w-3.5 h-3.5 shrink-0"
+                          style={{ color: cv.accent }}
+                        />
+                        <span
+                          style={{ color: cv.text }}
+                          className="text-[11.5px] font-medium leading-relaxed"
+                        >
+                          Kit palette synchronized with native{" "}
+                          <code className="font-mono">rune::Color</code>.
                         </span>
                       </div>
                     </div>
@@ -1075,18 +1274,24 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
           )}
 
           {/* Active Tab: Generated Rust Code */}
-          {activeTab === 'code' && (
+          {activeTab === "code" && (
             <div className="space-y-3">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-mono text-slate-500 dark:text-slate-400">src/theme.rs · Ready to compile</span>
+                <span className="font-mono text-slate-500 dark:text-slate-400">
+                  src/theme.rs · Ready to compile
+                </span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={handleCopyCode}
                     className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-slate-200 dark:border-[#2B303C] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 text-xs font-medium transition-colors"
                   >
-                    {copiedCode ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
-                    <span>{copiedCode ? 'Copied' : 'Copy theme.rs'}</span>
+                    {copiedCode ? (
+                      <Check className="w-3 h-3 text-emerald-600" />
+                    ) : (
+                      <Copy className="w-3 h-3" />
+                    )}
+                    <span>{copiedCode ? "Copied" : "Copy theme.rs"}</span>
                   </button>
                   <button
                     type="button"
@@ -1098,7 +1303,12 @@ export function TokensView({ tokens, theme: studioTheme, onChange, onApplyKit }:
                   </button>
                 </div>
               </div>
-              <CodeBlock code={generatedCode} language="rust" title="src/theme.rs" fileName="theme.rs" />
+              <CodeBlock
+                code={generatedCode}
+                language="rust"
+                title="src/theme.rs"
+                fileName="theme.rs"
+              />
             </div>
           )}
         </div>

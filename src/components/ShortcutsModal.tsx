@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
-import { X } from 'lucide-react';
-import { NavSection } from '../types/rune';
+import { useEffect } from "react";
+import { X } from "lucide-react";
+import { NavSection } from "../types/rune";
 
 interface ShortcutsModalProps {
   open: boolean;
@@ -16,77 +16,84 @@ interface ShortcutRow {
   action?: () => void;
 }
 
-export function ShortcutsModal({ open, onClose, onNavigate, onToggleTheme }: ShortcutsModalProps) {
+export function ShortcutsModal({
+  open,
+  onClose,
+  onNavigate,
+  onToggleTheme,
+}: ShortcutsModalProps) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         e.preventDefault();
         onClose();
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
   if (!open) return null;
 
-  const isMac = typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/i.test(navigator.platform);
-  const modKey = isMac ? '⌘' : 'Ctrl';
-  const altKey = isMac ? '⌥' : 'Alt';
+  const isMac =
+    typeof navigator !== "undefined" &&
+    /Mac|iPod|iPhone|iPad/i.test(navigator.platform);
+  const modKey = isMac ? "⌘" : "Ctrl";
+  const altKey = isMac ? "⌥" : "Alt";
 
   const navRows: ShortcutRow[] = [
     {
-      label: 'Component Gallery',
-      description: 'Browse and filter all 25 rune-kit widgets',
-      keys: [altKey, '1'],
+      label: "Component Gallery",
+      description: "Browse and filter all 25 rune-kit widgets",
+      keys: [altKey, "1"],
       action: () => {
-        onNavigate('components');
+        onNavigate("components");
         onClose();
       },
     },
     {
-      label: 'Interactive Playground',
-      description: 'Edit Rust code with live preview sync',
-      keys: [altKey, '2'],
+      label: "Interactive Playground",
+      description: "Edit Rust code with live preview sync",
+      keys: [altKey, "2"],
       action: () => {
-        onNavigate('playground');
+        onNavigate("playground");
         onClose();
       },
     },
     {
-      label: 'Interactive Testing',
-      description: 'Run a11y, keyboard, and responsive checks',
-      keys: [altKey, '3'],
+      label: "Interactive Testing",
+      description: "Run a11y, keyboard, and responsive checks",
+      keys: [altKey, "3"],
       action: () => {
-        onNavigate('testing');
+        onNavigate("testing");
         onClose();
       },
     },
     {
-      label: 'Templates',
-      description: 'Load multi-component app starters',
-      keys: [altKey, '4'],
+      label: "Templates",
+      description: "Load multi-component app starters",
+      keys: [altKey, "4"],
       action: () => {
-        onNavigate('templates');
+        onNavigate("templates");
         onClose();
       },
     },
     {
-      label: 'Theme Generator',
-      description: 'Generate themes, customize Kit tokens, and export theme.rs',
-      keys: [altKey, '5'],
+      label: "Theme Generator",
+      description: "Generate themes, customize Kit tokens, and export theme.rs",
+      keys: [altKey, "5"],
       action: () => {
-        onNavigate('tokens');
+        onNavigate("tokens");
         onClose();
       },
     },
     {
-      label: 'Export Project',
-      description: 'Generate Cargo.toml and download .zip',
-      keys: [altKey, '6'],
+      label: "Export Project",
+      description: "Generate Cargo.toml and download .zip",
+      keys: [altKey, "6"],
       action: () => {
-        onNavigate('export');
+        onNavigate("export");
         onClose();
       },
     },
@@ -94,27 +101,27 @@ export function ShortcutsModal({ open, onClose, onNavigate, onToggleTheme }: Sho
 
   const utilityRows: ShortcutRow[] = [
     {
-      label: 'Toggle Shortcuts Modal',
-      description: 'Open or dismiss this quick-access panel',
-      keys: [modKey, '/'],
+      label: "Toggle Shortcuts Modal",
+      description: "Open or dismiss this quick-access panel",
+      keys: [modKey, "/"],
     },
     {
-      label: 'Focus Component Search',
-      description: 'Jump directly into sidebar filter input',
-      keys: ['/'],
+      label: "Focus Component Search",
+      description: "Jump directly into sidebar filter input",
+      keys: ["/"],
     },
     {
-      label: 'Toggle Dark / Light Mode',
-      description: 'Switch studio theme polarity',
-      keys: ['Shift', 'D'],
+      label: "Toggle Dark / Light Mode",
+      description: "Switch studio theme polarity",
+      keys: ["Shift", "D"],
       action: () => {
         onToggleTheme();
       },
     },
     {
-      label: 'Close Modal / Drawer',
-      description: 'Dismiss active overlay',
-      keys: ['Esc'],
+      label: "Close Modal / Drawer",
+      description: "Dismiss active overlay",
+      keys: ["Esc"],
       action: onClose,
     },
   ];
@@ -233,7 +240,7 @@ export function ShortcutsModal({ open, onClose, onNavigate, onToggleTheme }: Sho
                     </div>
                     {renderKeycaps(row.keys)}
                   </div>
-                )
+                ),
               )}
             </div>
           </div>

@@ -433,7 +433,9 @@ export function ExportPresetsPanel({
                     ) : (
                       <Link2 className="w-3 h-3" />
                     )}
-                    <span>{sharedId === preset.id ? "Copied URL" : "Share URL"}</span>
+                    <span>
+                      {sharedId === preset.id ? "Copied URL" : "Share URL"}
+                    </span>
                   </button>
                   <button
                     type="button"

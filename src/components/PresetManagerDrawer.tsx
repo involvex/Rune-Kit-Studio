@@ -1992,7 +1992,9 @@ export function PresetManagerDrawer({
                   {isExpanded && (
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between gap-2 px-1 text-xs font-mono text-slate-600 dark:text-slate-400">
-                        <span className="text-[11px] font-medium">Preset JSON &amp; Share Query</span>
+                        <span className="text-[11px] font-medium">
+                          Preset JSON &amp; Share Query
+                        </span>
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
@@ -2005,7 +2007,11 @@ export function PresetManagerDrawer({
                             ) : (
                               <Link2 className="w-3 h-3" />
                             )}
-                            <span>{sharedQueryPresetId === preset.id ? "Copied Query" : "Copy Query String"}</span>
+                            <span>
+                              {sharedQueryPresetId === preset.id
+                                ? "Copied Query"
+                                : "Copy Query String"}
+                            </span>
                           </button>
                           <button
                             type="button"
@@ -2018,7 +2024,11 @@ export function PresetManagerDrawer({
                             ) : (
                               <Link2 className="w-3 h-3" />
                             )}
-                            <span>{sharedPresetId === preset.id ? "Copied URL" : "Copy Full URL"}</span>
+                            <span>
+                              {sharedPresetId === preset.id
+                                ? "Copied URL"
+                                : "Copy Full URL"}
+                            </span>
                           </button>
                         </div>
                       </div>

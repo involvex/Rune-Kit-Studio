@@ -85,7 +85,10 @@ test("buildPresetShareQueryString and buildPresetShareUrl serialize saved preset
   assert.ok(qs.includes("components=button%2Ccard%2Cdialog"));
   assert.ok(qs.includes("gallery=1"));
 
-  const fullUrl = buildPresetShareUrl("http://localhost:3000/studio", dummyPreset);
+  const fullUrl = buildPresetShareUrl(
+    "http://localhost:3000/studio",
+    dummyPreset,
+  );
   assert.ok(fullUrl.startsWith("http://localhost:3000/studio?view=export&"));
   assert.ok(fullUrl.includes("preset=Enterprise+Admin+Console"));
 
