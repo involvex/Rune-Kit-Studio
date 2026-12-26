@@ -43,9 +43,22 @@ async function startServer() {
 
   app.use(vite.middlewares);
 
-  const port = Number(process.env.PORT || 3000);
-  app.listen(port, "0.0.0.0", () => {
-    console.log(`Server running on http://localhost:${port}`);
+  let port = Number(process.env.PORT || 3000);
+  let host = "0.0.0.0";
+
+  const args = process.argv.slice(2);
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--port" && args[i + 1]) {
+      port = Number(args[i + 1]);
+      i++;
+    } else if (args[i] === "--host" && args[i + 1]) {
+      host = args[i + 1];
+      i++;
+    }
+  }
+
+  app.listen(port, host, () => {
+    console.log(`Server running on http://${host === "0.0.0.0" ? "localhost" : host}:${port}`);
   });
 }
 
