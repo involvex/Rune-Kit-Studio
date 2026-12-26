@@ -26,6 +26,7 @@ import { getComponentById } from '../data/components';
 import { CustomTokenState, PlatformTarget, ThemeMode } from '../types/rune';
 import {
   collectUniquePresetTags,
+  computePresetLibraryStats,
   countPresetsByTag,
   ExportPreset,
   filterAndSortPresets,
@@ -169,6 +170,8 @@ export function PresetManagerDrawer({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [batchProgress, setBatchProgress] = useState<{ current: number; total: number } | null>(null);
+  const [exportingZipId, setExportingZipId] = useState<string | null>(null);
+  const [exportedZipId, setExportedZipId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'error' | 'success'; message: string; allowUndo?: boolean } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [draggedPresetId, setDraggedPresetId] = useState<string | null>(null);
@@ -183,6 +186,7 @@ export function PresetManagerDrawer({
   const handleRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const tagCounts = useMemo(() => countPresetsByTag(presets), [presets]);
+  const libraryStats = useMemo(() => computePresetLibraryStats(presets), [presets]);
   const uniqueCustomTags = useMemo(() => collectUniquePresetTags(presets), [presets]);
   const filteredPresets = useMemo(
     () =>
@@ -565,6 +569,63 @@ export function PresetManagerDrawer({
     }
   };
 
+  const downloadPresetZipArchive = async (preset: ExportPreset, fileName: string): Promise<void> => {
+    const files = generateExportBundle({
+      projectName: preset.projectName,
+      version: preset.version,
+      kit: preset.kit,
+      theme,
+      targets: preset.targets,
+      componentIds: preset.componentIds,
+      includeGalleryExample: preset.includeGalleryExample,
+      customTokens: tokens,
+    });
+
+    const zip = new JSZip();
+    const root = zip.folder(preset.projectName) || zip;
+    for (const file of files) {
+      root.file(file.path, file.content);
+    }
+
+    const blob = await zip.generateAsync({
+      type: 'blob',
+      compression: 'DEFLATE',
+      compressionOptions: { level: 6 },
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const handleExportSingleZip = async (preset: ExportPreset) => {
+    if (exportingZipId) return;
+    const fileName = `${slugifyPresetName(preset.name)}.zip`;
+    setExportingZipId(preset.id);
+    setFeedback(null);
+
+    try {
+      await downloadPresetZipArchive(preset, fileName);
+      setExportedZipId(preset.id);
+      setFeedback({
+        type: 'success',
+        message: `Downloaded "${preset.name}" as ${fileName}.`,
+      });
+      window.setTimeout(() => {
+        setExportedZipId((prev) => (prev === preset.id ? null : prev));
+      }, 2000);
+    } catch {
+      setFeedback({
+        type: 'error',
+        message: `Could not export zip for "${preset.name}". Please try again.`,
+      });
+    } finally {
+      setExportingZipId(null);
+    }
+  };
+
   const handleBatchExportZips = async () => {
     if (selectedPresets.length === 0 || batchProgress) return;
     const usedFilenames = new Set<string>();
@@ -576,35 +637,7 @@ export function PresetManagerDrawer({
       for (let i = 0; i < selectedPresets.length; i += 1) {
         const preset = selectedPresets[i];
         setBatchProgress({ current: i + 1, total });
-
-        const files = generateExportBundle({
-          projectName: preset.projectName,
-          version: preset.version,
-          kit: preset.kit,
-          theme,
-          targets: preset.targets,
-          componentIds: preset.componentIds,
-          includeGalleryExample: preset.includeGalleryExample,
-          customTokens: tokens,
-        });
-
-        const zip = new JSZip();
-        const root = zip.folder(preset.projectName) || zip;
-        for (const file of files) {
-          root.file(file.path, file.content);
-        }
-
-        const blob = await zip.generateAsync({
-          type: 'blob',
-          compression: 'DEFLATE',
-          compressionOptions: { level: 6 },
-        });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = getBatchZipFilename(preset, usedFilenames);
-        a.click();
-        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        await downloadPresetZipArchive(preset, getBatchZipFilename(preset, usedFilenames));
 
         if (i < selectedPresets.length - 1) {
           await new Promise((resolve) => window.setTimeout(resolve, 120));
@@ -750,6 +783,61 @@ export function PresetManagerDrawer({
 
           {presets.length > 0 && (
             <>
+              {/* Summary Statistics Widget */}
+              <dl
+                aria-label="Preset library summary statistics"
+                className="grid grid-cols-3 divide-x divide-slate-200 dark:divide-[#232730] rounded-lg border border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#171A21]"
+              >
+                <div className="px-3 py-2 min-w-0">
+                  <dt className="text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400 truncate">
+                    Saved Presets
+                  </dt>
+                  <dd
+                    data-testid="stat-total-presets"
+                    className="mt-0.5 text-sm font-semibold font-mono text-slate-900 dark:text-white tabular-nums"
+                  >
+                    {libraryStats.totalPresets}
+                  </dd>
+                </div>
+                <div className="px-3 py-2 min-w-0">
+                  <dt className="text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400 truncate">
+                    Top Platform
+                  </dt>
+                  <dd
+                    data-testid="stat-top-platform"
+                    className="mt-0.5 text-xs font-semibold text-slate-900 dark:text-white truncate leading-5"
+                    title={
+                      libraryStats.topPlatforms.length > 0
+                        ? `${libraryStats.topPlatforms.map((t) => TARGET_LABEL[t]).join(', ')} (${libraryStats.topPlatformCount} preset${libraryStats.topPlatformCount === 1 ? '' : 's'})`
+                        : 'No platforms'
+                    }
+                  >
+                    {libraryStats.topPlatforms.length > 0
+                      ? libraryStats.topPlatforms.map((t) => (t === 'web' ? 'Web' : TARGET_LABEL[t])).join(' / ')
+                      : '—'}
+                    {libraryStats.topPlatformCount > 0 && (
+                      <span className="ml-1 text-[10px] font-normal font-mono text-slate-400 dark:text-slate-500 tabular-nums">
+                        ({libraryStats.topPlatformCount})
+                      </span>
+                    )}
+                  </dd>
+                </div>
+                <div className="px-3 py-2 min-w-0">
+                  <dt className="text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400 truncate">
+                    Queued Total
+                  </dt>
+                  <dd
+                    data-testid="stat-total-components"
+                    className="mt-0.5 text-sm font-semibold font-mono text-slate-900 dark:text-white tabular-nums"
+                  >
+                    {libraryStats.totalComponentsQueued}
+                    <span className="ml-1 text-[10px] font-normal font-sans text-slate-400 dark:text-slate-500">
+                      comps
+                    </span>
+                  </dd>
+                </div>
+              </dl>
+
               {/* Category Filtering Tags (Project Type & Target Platform) */}
               <div
                 role="group"
@@ -1224,6 +1312,30 @@ export function PresetManagerDrawer({
                     >
                       <RotateCcw className="w-3 h-3" />
                       <span>Restore</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleExportSingleZip(preset)}
+                      disabled={Boolean(exportingZipId)}
+                      aria-label={`Export Zip for preset '${preset.name}'`}
+                      className={`inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 disabled:opacity-55 ${
+                        exportedZipId === preset.id
+                          ? 'border-emerald-500/50 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
+                          : 'border-[#D9480F]/35 bg-[#D9480F]/8 text-[#B43B0B] hover:bg-[#D9480F]/15 dark:border-[#FB923C]/40 dark:bg-[#FB923C]/12 dark:text-[#FDBA74] dark:hover:bg-[#FB923C]/20'
+                      }`}
+                    >
+                      {exportedZipId === preset.id ? (
+                        <Check className="w-3 h-3" />
+                      ) : (
+                        <Archive className="w-3 h-3" />
+                      )}
+                      <span>
+                        {exportingZipId === preset.id
+                          ? 'Zipping...'
+                          : exportedZipId === preset.id
+                            ? 'Zip Ready'
+                            : 'Export Zip'}
+                      </span>
                     </button>
                     <button
                       type="button"

@@ -536,6 +536,51 @@ export function reorderExportPresets(
   return next;
 }
 
+export interface PresetLibraryStats {
+  totalPresets: number;
+  totalComponentsQueued: number;
+  topPlatforms: PlatformTarget[];
+  topPlatformCount: number;
+}
+
+export function computePresetLibraryStats(presets: ExportPreset[]): PresetLibraryStats {
+  const totalPresets = presets.length;
+  if (totalPresets === 0) {
+    return {
+      totalPresets: 0,
+      totalComponentsQueued: 0,
+      topPlatforms: [],
+      topPlatformCount: 0,
+    };
+  }
+
+  let totalComponentsQueued = 0;
+  const targetCounts: Record<PlatformTarget, number> = {
+    desktop: 0,
+    android: 0,
+    web: 0,
+  };
+
+  for (const preset of presets) {
+    totalComponentsQueued += preset.componentIds.length;
+    for (const target of preset.targets) {
+      targetCounts[target] += 1;
+    }
+  }
+
+  const maxCount = Math.max(targetCounts.desktop, targetCounts.android, targetCounts.web);
+  const topPlatforms: PlatformTarget[] = (['desktop', 'android', 'web'] as const).filter(
+    (target) => maxCount > 0 && targetCounts[target] === maxCount
+  );
+
+  return {
+    totalPresets,
+    totalComponentsQueued,
+    topPlatforms,
+    topPlatformCount: maxCount,
+  };
+}
+
 export function getBatchZipFilename(preset: Pick<ExportPreset, 'name'>, usedNames: Set<string>): string {
   const base = slugifyPresetName(preset.name);
   let candidate = `${base}.zip`;

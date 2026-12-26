@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   addTagToPreset,
   collectUniquePresetTags,
+  computePresetLibraryStats,
   countPresetsByTag,
   createExportPreset,
   derivePresetProjectType,
@@ -397,4 +398,44 @@ test('reorderExportPresets moves items before/after immutably and custom sort pr
     filterAndSortPresets(movedDown, { tag: 'desktop', sort: 'custom' }).map((p) => p.id),
     ['p4', 'p1']
   );
+});
+
+test('computePresetLibraryStats computes totals, top platform, ties, and empty state', () => {
+  assert.deepEqual(computePresetLibraryStats([]), {
+    totalPresets: 0,
+    totalComponentsQueued: 0,
+    topPlatforms: [],
+    topPlatformCount: 0,
+  });
+
+  const base = {
+    schemaVersion: 1 as const,
+    version: '0.1.0',
+    kit: 'opencode' as const,
+    includeGalleryExample: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  };
+
+  const singleWinner = [
+    { ...base, id: '1', name: 'A', projectName: 'a', targets: ['desktop' as const, 'web' as const], componentIds: ['button', 'card', 'dialog'] },
+    { ...base, id: '2', name: 'B', projectName: 'b', targets: ['web' as const], componentIds: ['button', 'badge'] },
+    { ...base, id: '3', name: 'C', projectName: 'c', targets: ['android' as const, 'web' as const], componentIds: ['button'] },
+  ];
+  assert.deepEqual(computePresetLibraryStats(singleWinner), {
+    totalPresets: 3,
+    totalComponentsQueued: 6,
+    topPlatforms: ['web'],
+    topPlatformCount: 3,
+  });
+
+  const tied = [
+    { ...base, id: '1', name: 'A', projectName: 'a', targets: ['desktop' as const], componentIds: ['button', 'card'] },
+    { ...base, id: '2', name: 'B', projectName: 'b', targets: ['android' as const], componentIds: ['button', 'card', 'dialog'] },
+  ];
+  assert.deepEqual(computePresetLibraryStats(tied), {
+    totalPresets: 2,
+    totalComponentsQueued: 5,
+    topPlatforms: ['desktop', 'android'],
+    topPlatformCount: 1,
+  });
 });
