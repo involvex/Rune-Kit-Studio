@@ -100,6 +100,17 @@ export interface CustomTokenState {
   elevationDepth: "flat" | "subtle" | "elevated";
   motionProfile: "snappy" | "balanced" | "relaxed";
   fontScale: number; // 0.9 to 1.15
+  themeName?: string;
+  surfaceLight?: string;
+  surfaceDark?: string;
+  canvasLight?: string;
+  canvasDark?: string;
+  borderLight?: string;
+  borderDark?: string;
+  textLight?: string;
+  textDark?: string;
+  mutedLight?: string;
+  mutedDark?: string;
 }
 
 export interface ProjectTemplate {

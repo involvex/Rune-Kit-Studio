@@ -11,6 +11,7 @@ import {
   Copy,
   Download,
   FolderCog,
+  Link2,
   RotateCcw,
   Trash2,
   Upload,
@@ -24,6 +25,7 @@ import {
   serializePresetLibraryJson,
   slugifyPresetName,
 } from "../utils/exportPresets";
+import { buildPresetShareUrl } from "../utils/shareUrl";
 
 interface ExportPresetsPanelProps {
   currentConfig: Omit<CreatePresetInput, "name">;
@@ -88,6 +90,7 @@ export function ExportPresetsPanel({
   const [presetName, setPresetName] = useState("");
   const [feedback, setFeedback] = useState<FeedbackState>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [sharedId, setSharedId] = useState<string | null>(null);
   const [loadedId, setLoadedId] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -127,6 +130,20 @@ export function ExportPresetsPanel({
     window.setTimeout(() => {
       setCopiedId((prev) => (prev === preset.id ? null : prev));
     }, 1800);
+  };
+
+  const handleCopyShareUrl = async (preset: ExportPreset) => {
+    const base =
+      typeof window !== "undefined"
+        ? window.location.href
+        : "http://localhost:3000/";
+    const url = buildPresetShareUrl(base, preset);
+    await copyTextToClipboard(url);
+    setSharedId(preset.id);
+    showSuccess(`Copied shareable URL for "${preset.name}".`);
+    window.setTimeout(() => {
+      setSharedId((prev) => (prev === preset.id ? null : prev));
+    }, 2000);
   };
 
   const handleDownloadPreset = (preset: ExportPreset) => {
@@ -400,6 +417,23 @@ export function ExportPresetsPanel({
                       <Copy className="w-3 h-3" />
                     )}
                     <span>{isCopied ? "Copied" : "Copy JSON"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyShareUrl(preset)}
+                    aria-label={`Copy shareable URL for preset '${preset.name}'`}
+                    className={`inline-flex items-center gap-1 h-8 px-2.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
+                      sharedId === preset.id
+                        ? "border-emerald-500/50 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300"
+                        : "border-slate-200 dark:border-[#2B303C] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10"
+                    }`}
+                  >
+                    {sharedId === preset.id ? (
+                      <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                    ) : (
+                      <Link2 className="w-3 h-3" />
+                    )}
+                    <span>{sharedId === preset.id ? "Copied URL" : "Share URL"}</span>
                   </button>
                   <button
                     type="button"

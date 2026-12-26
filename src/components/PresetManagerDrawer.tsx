@@ -53,6 +53,10 @@ import {
   slugifyPresetName,
 } from "../utils/exportPresets";
 import { generateExportBundle } from "../utils/rustGenerator";
+import {
+  buildPresetShareQueryString,
+  buildPresetShareUrl,
+} from "../utils/shareUrl";
 import { RichTextNotes } from "./RichTextNotes";
 
 interface PresetManagerDrawerProps {
@@ -199,6 +203,10 @@ export function PresetManagerDrawer({
   const [tagError, setTagError] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [sharedPresetId, setSharedPresetId] = useState<string | null>(null);
+  const [sharedQueryPresetId, setSharedQueryPresetId] = useState<string | null>(
+    null,
+  );
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [batchProgress, setBatchProgress] = useState<{
     current: number;
@@ -473,6 +481,36 @@ export function PresetManagerDrawer({
     window.setTimeout(() => {
       setCopiedId((prev) => (prev === preset.id ? null : prev));
     }, 1800);
+  };
+
+  const handleCopyPresetShareUrl = async (preset: ExportPreset) => {
+    const base =
+      typeof window !== "undefined"
+        ? window.location.href
+        : "http://localhost:3000/";
+    const url = buildPresetShareUrl(base, preset);
+    await copyText(url);
+    setSharedPresetId(preset.id);
+    setFeedback({
+      type: "success",
+      message: `Copied shareable URL for "${preset.name}".`,
+    });
+    window.setTimeout(() => {
+      setSharedPresetId((prev) => (prev === preset.id ? null : prev));
+    }, 2000);
+  };
+
+  const handleCopyPresetQueryString = async (preset: ExportPreset) => {
+    const qs = buildPresetShareQueryString(preset);
+    await copyText(qs);
+    setSharedQueryPresetId(preset.id);
+    setFeedback({
+      type: "success",
+      message: `Copied URL query string for "${preset.name}".`,
+    });
+    window.setTimeout(() => {
+      setSharedQueryPresetId((prev) => (prev === preset.id ? null : prev));
+    }, 2000);
   };
 
   const handleExportAll = () => {
@@ -1560,6 +1598,28 @@ export function PresetManagerDrawer({
                     </button>
                     <button
                       type="button"
+                      onClick={() => handleCopyPresetShareUrl(preset)}
+                      aria-label={`Copy shareable URL for preset '${preset.name}'`}
+                      title="Copy shareable URL to load this preset across browser sessions"
+                      className={`inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
+                        sharedPresetId === preset.id
+                          ? "border-emerald-500/50 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300"
+                          : "border-slate-200 dark:border-[#2B303C] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10"
+                      }`}
+                    >
+                      {sharedPresetId === preset.id ? (
+                        <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                      ) : (
+                        <Link2 className="w-3 h-3" />
+                      )}
+                      <span>
+                        {sharedPresetId === preset.id
+                          ? "Copied URL"
+                          : "Share URL"}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => {
                         if (tagEditingId === preset.id) {
                           setTagEditingId(null);
@@ -1928,11 +1988,44 @@ export function PresetManagerDrawer({
                     </form>
                   )}
 
-                  {/* Expandable Raw JSON Inspection */}
+                  {/* Expandable Raw JSON & Share Query Inspection */}
                   {isExpanded && (
-                    <pre className="p-3 rounded-lg border border-slate-200 dark:border-[#232730] bg-slate-50 dark:bg-[#0D0F13] text-[11px] font-mono text-slate-700 dark:text-slate-300 overflow-x-auto max-h-56 leading-relaxed">
-                      <code>{serializePresetJson(preset)}</code>
-                    </pre>
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 px-1 text-xs font-mono text-slate-600 dark:text-slate-400">
+                        <span className="text-[11px] font-medium">Preset JSON &amp; Share Query</span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleCopyPresetQueryString(preset)}
+                            aria-label={`Copy URL query string for '${preset.name}'`}
+                            className="inline-flex items-center gap-1 text-[11px] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+                          >
+                            {sharedQueryPresetId === preset.id ? (
+                              <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                            ) : (
+                              <Link2 className="w-3 h-3" />
+                            )}
+                            <span>{sharedQueryPresetId === preset.id ? "Copied Query" : "Copy Query String"}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyPresetShareUrl(preset)}
+                            aria-label={`Copy shareable URL for '${preset.name}'`}
+                            className="inline-flex items-center gap-1 text-[11px] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+                          >
+                            {sharedPresetId === preset.id ? (
+                              <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                            ) : (
+                              <Link2 className="w-3 h-3" />
+                            )}
+                            <span>{sharedPresetId === preset.id ? "Copied URL" : "Copy Full URL"}</span>
+                          </button>
+                        </div>
+                      </div>
+                      <pre className="p-3 rounded-lg border border-slate-200 dark:border-[#232730] bg-slate-50 dark:bg-[#0D0F13] text-[11px] font-mono text-slate-700 dark:text-slate-300 overflow-x-auto max-h-56 leading-relaxed">
+                        <code>{serializePresetJson(preset)}</code>
+                      </pre>
+                    </div>
                   )}
                 </article>
               );

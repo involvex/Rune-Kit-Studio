@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildPresetShareQueryString,
+  buildPresetShareUrl,
   buildShareQueryString,
   buildShareUrl,
   parseShareQueryString,
@@ -56,5 +58,45 @@ test("parseShareQueryString returns null when no relevant params exist and drops
   assert.deepEqual(parsed, {
     targets: ["desktop"],
     componentIds: ["button"],
+  });
+});
+
+test("buildPresetShareQueryString and buildPresetShareUrl serialize saved preset into shareable URL", () => {
+  const dummyPreset = {
+    id: "preset-test-123",
+    schemaVersion: 1 as const,
+    name: "Enterprise Admin Console",
+    createdAt: "2026-12-26T00:00:00.000Z",
+    projectName: "enterprise-admin",
+    version: "2.1.0",
+    kit: "opencode" as const,
+    targets: ["desktop" as const, "web" as const],
+    componentIds: ["button", "card", "dialog"],
+    includeGalleryExample: true,
+  };
+
+  const qs = buildPresetShareQueryString(dummyPreset);
+  assert.ok(qs.startsWith("?view=export&"));
+  assert.ok(qs.includes("preset=Enterprise+Admin+Console"));
+  assert.ok(qs.includes("name=enterprise-admin"));
+  assert.ok(qs.includes("v=2.1.0"));
+  assert.ok(qs.includes("kit=opencode"));
+  assert.ok(qs.includes("targets=desktop%2Cweb"));
+  assert.ok(qs.includes("components=button%2Ccard%2Cdialog"));
+  assert.ok(qs.includes("gallery=1"));
+
+  const fullUrl = buildPresetShareUrl("http://localhost:3000/studio", dummyPreset);
+  assert.ok(fullUrl.startsWith("http://localhost:3000/studio?view=export&"));
+  assert.ok(fullUrl.includes("preset=Enterprise+Admin+Console"));
+
+  const parsed = parseShareQueryString(new URL(fullUrl).search);
+  assert.deepEqual(parsed, {
+    presetName: "Enterprise Admin Console",
+    projectName: "enterprise-admin",
+    version: "2.1.0",
+    kit: "opencode",
+    targets: ["desktop", "web"],
+    componentIds: ["button", "card", "dialog"],
+    includeGalleryExample: true,
   });
 });

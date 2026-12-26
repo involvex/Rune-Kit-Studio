@@ -1,8 +1,10 @@
 import { getComponentById } from "../data/components";
 import { KitPreset, PlatformTarget } from "../types/rune";
+import type { ExportPreset } from "./exportPresets";
 import { sanitizeCrateName } from "./rustGenerator";
 
 export interface ShareableExportConfig {
+  presetName?: string;
   projectName: string;
   version: string;
   kit: KitPreset;
@@ -17,6 +19,9 @@ const VALID_TARGETS = new Set<PlatformTarget>(["desktop", "android", "web"]);
 export function buildShareQueryString(config: ShareableExportConfig): string {
   const params = new URLSearchParams();
   params.set("view", "export");
+  if (config.presetName?.trim()) {
+    params.set("preset", config.presetName.trim());
+  }
   params.set("name", sanitizeCrateName(config.projectName));
   params.set("v", config.version.trim() || "0.1.0");
   params.set("kit", VALID_KITS.has(config.kit) ? config.kit : "opencode");
@@ -52,6 +57,60 @@ export function buildShareUrl(
   }
 }
 
+export function buildPresetShareConfig(
+  preset: Pick<
+    ExportPreset,
+    | "name"
+    | "projectName"
+    | "version"
+    | "kit"
+    | "targets"
+    | "componentIds"
+    | "includeGalleryExample"
+  >,
+): ShareableExportConfig {
+  return {
+    presetName: preset.name,
+    projectName: preset.projectName,
+    version: preset.version,
+    kit: preset.kit,
+    targets: preset.targets,
+    componentIds: preset.componentIds,
+    includeGalleryExample: preset.includeGalleryExample,
+  };
+}
+
+export function buildPresetShareQueryString(
+  preset: Pick<
+    ExportPreset,
+    | "name"
+    | "projectName"
+    | "version"
+    | "kit"
+    | "targets"
+    | "componentIds"
+    | "includeGalleryExample"
+  >,
+): string {
+  return buildShareQueryString(buildPresetShareConfig(preset));
+}
+
+export function buildPresetShareUrl(
+  baseUrl: string,
+  preset: Pick<
+    ExportPreset,
+    | "name"
+    | "projectName"
+    | "version"
+    | "kit"
+    | "targets"
+    | "componentIds"
+    | "includeGalleryExample"
+  >,
+): string {
+  return buildShareUrl(baseUrl, buildPresetShareConfig(preset));
+}
+
 export function parseShareQueryString(
   search: string,
 ): Partial<ShareableExportConfig> | null {
@@ -61,6 +120,7 @@ export function parseShareQueryString(
   const params = new URLSearchParams(normalized);
   const hasRelevantParam =
     params.get("view") === "export" ||
+    params.has("preset") ||
     params.has("kit") ||
     params.has("targets") ||
     params.has("components") ||
@@ -69,6 +129,13 @@ export function parseShareQueryString(
   if (!hasRelevantParam) return null;
 
   const result: Partial<ShareableExportConfig> = {};
+
+  if (params.has("preset")) {
+    const rawPreset = (params.get("preset") ?? "").trim();
+    if (rawPreset) {
+      result.presetName = rawPreset.slice(0, 64);
+    }
+  }
 
   if (params.has("name")) {
     const rawName = params.get("name") ?? "";

@@ -55,6 +55,7 @@ interface ExportViewProps {
   initialProjectName?: string;
   initialVersion?: string;
   initialIncludeGallery?: boolean;
+  initialPresetName?: string;
   onRemoveComponent: (id: string) => void;
   onAddAllComponents: () => void;
   onClearQueue: () => void;
@@ -71,6 +72,7 @@ export function ExportView({
   initialProjectName,
   initialVersion,
   initialIncludeGallery,
+  initialPresetName,
   onRemoveComponent,
   onAddAllComponents,
   onClearQueue,
@@ -106,6 +108,18 @@ export function ExportView({
   useEffect(() => {
     savePresetsToStorage(presets);
   }, [presets]);
+
+  useEffect(() => {
+    if (initialPresetName?.trim()) {
+      setRestoreNotice(
+        `Restored preset "${initialPresetName.trim()}" from shareable URL.`,
+      );
+      const timer = window.setTimeout(() => {
+        setRestoreNotice(null);
+      }, 4000);
+      return () => window.clearTimeout(timer);
+    }
+  }, [initialPresetName]);
 
   const safeName = sanitizeCrateName(projectName);
 
