@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
+  Archive,
   Check,
   Copy,
   Download,
@@ -10,15 +11,22 @@ import {
   Plus,
   RotateCcw,
   Smartphone,
+  Sparkles,
+  Terminal,
 } from "lucide-react";
+import JSZip from "jszip";
 import {
   getComponentById,
   getDefaultProps,
   RUNE_COMPONENTS,
 } from "../data/components";
+import { DEFAULT_CUSTOM_TOKENS } from "../data/tokens";
 import { KitPreset, PlatformTarget, ThemeMode } from "../types/rune";
 import { TokenKind, tokenizeCode } from "../utils/highlightRust";
-import { generateComponentSnippet } from "../utils/rustGenerator";
+import {
+  generateComponentSnippet,
+  generateExportBundle,
+} from "../utils/rustGenerator";
 import {
   getDefaultInspectorStyle,
   injectInspectorIntoCode,
@@ -174,9 +182,6 @@ export function PlaygroundView({
   );
   const [inspectorApplied, setInspectorApplied] = useState(false);
 
-  const highlightRef = useRef<HTMLDivElement>(null);
-  const gutterRef = useRef<HTMLDivElement>(null);
-
   // Sync if user jumped in from a specific ComponentDetail page
   useEffect(() => {
     if (initialComponentId && getComponentById(initialComponentId)) {
@@ -207,6 +212,118 @@ export function PlaygroundView({
   const activeDoc =
     getComponentById(parsed.componentId) || getComponentById(selectedId)!;
   const isQueued = exportQueue.includes(activeDoc.id);
+
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiSuccessMessage, setAiSuccessMessage] = useState<string | null>(null);
+  const [cliCopied, setCliCopied] = useState(false);
+  const [bundleZipping, setBundleZipping] = useState(false);
+
+  const cleanAiRustOutput = (raw: string): string => {
+    let cleaned = raw.trim();
+    if (cleaned.startsWith("```rust")) {
+      cleaned = cleaned.slice(7);
+    } else if (cleaned.startsWith("```")) {
+      cleaned = cleaned.slice(3);
+    }
+    if (cleaned.endsWith("```")) {
+      cleaned = cleaned.slice(0, -3);
+    }
+    return cleaned.trim();
+  };
+
+  const handleGenerateAi = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!aiPrompt.trim() || aiLoading) return;
+    setAiLoading(true);
+    setAiError(null);
+    setAiSuccessMessage(null);
+    try {
+      const res = await fetch("/api/gemini/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: `Create a Rune Rust component layout using rune and rune_kit for: ${aiPrompt.trim()}. Ensure it uses valid imports (use rune::prelude::*; use rune_kit::{...}) and a pub fn component builder returning El<AppState>.`,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to generate AI layout.");
+      }
+      const cleaned = cleanAiRustOutput(data.output);
+      if (!cleaned) {
+        throw new Error("AI returned empty code.");
+      }
+      setCode(cleaned);
+      setAiSuccessMessage("Generated custom Rune layout successfully!");
+      setAiPrompt("");
+      window.setTimeout(() => setAiSuccessMessage(null), 3000);
+    } catch (err: any) {
+      setAiError(err.message || "Failed to generate AI layout.");
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleDownloadBundleZip = async () => {
+    setBundleZipping(true);
+    try {
+      const zip = new JSZip();
+      const queueIds = exportQueue.length > 0 ? exportQueue : [activeDoc.id];
+      const bundleFiles = generateExportBundle({
+        projectName: "rune_component_bundle",
+        version: "0.1.0",
+        kit,
+        theme,
+        targets: [platform],
+        componentIds: queueIds,
+        includeGalleryExample: false,
+        customTokens: { ...DEFAULT_CUSTOM_TOKENS, accentHex },
+      });
+      const root = zip.folder("rune_component_bundle") || zip;
+      for (const file of bundleFiles) {
+        root.file(file.path, file.content);
+      }
+      const blob = await zip.generateAsync({
+        type: "blob",
+        compression: "DEFLATE",
+        compressionOptions: { level: 6 },
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "rune_component_bundle.zip";
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setBundleZipping(false);
+    }
+  };
+
+  const cliCommand = `rune add ${exportQueue.length > 0 ? exportQueue.join(" ") : activeDoc.id} --kit ${kit} --output ./src/components/`;
+
+  const handleCopyCli = async () => {
+    try {
+      await navigator.clipboard.writeText(cliCommand);
+    } catch {
+      const area = document.createElement("textarea");
+      area.value = cliCommand;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand("copy");
+      document.body.removeChild(area);
+    }
+    setCliCopied(true);
+    window.setTimeout(() => setCliCopied(false), 1800);
+  };
+
+  const highlightRef = useRef<HTMLDivElement>(null);
+  const gutterRef = useRef<HTMLDivElement>(null);
+
   const lines = code.split("\n");
   const errorCount = parsed.diagnostics.filter(
     (d) => d.severity === "error",
@@ -356,6 +473,89 @@ export function PlaygroundView({
           ))}
         </div>
       </div>
+
+      {/* AI Assistant Banner / Toggle */}
+      <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl border border-[#D9480F]/30 bg-gradient-to-r from-[#D9480F]/10 via-[#D9480F]/5 to-transparent dark:border-[#FB923C]/30 dark:from-[#FB923C]/10 dark:via-[#FB923C]/5">
+        <div className="flex items-center gap-2.5">
+          <Sparkles className="w-4 h-4 text-[#D9480F] dark:text-[#FB923C] shrink-0" />
+          <div>
+            <span className="text-xs font-semibold text-slate-900 dark:text-white">
+              AI Prompt Assistant (Gemini)
+            </span>
+            <p className="text-[11px] text-slate-600 dark:text-slate-400">
+              Generate custom Rune component layouts and Rust structures instantly from natural language prompts.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setAiOpen(!aiOpen)}
+          className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-semibold rounded-lg bg-[#D9480F] hover:bg-[#C2410C] text-white transition-colors whitespace-nowrap shrink-0"
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>{aiOpen ? "Hide Assistant" : "Ask AI"}</span>
+        </button>
+      </div>
+
+      {aiOpen && (
+        <form
+          onSubmit={handleGenerateAi}
+          className="rounded-xl border border-slate-200 dark:border-[#232730] bg-white dark:bg-[#111318] p-4 sm:p-5 space-y-3"
+        >
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+              Describe the Rune UI layout or Rust structure you want to generate:
+            </label>
+            {aiSuccessMessage && (
+              <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                {aiSuccessMessage}
+              </span>
+            )}
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <input
+              type="text"
+              value={aiPrompt}
+              onChange={(e) => {
+                setAiPrompt(e.target.value);
+                if (aiError) setAiError(null);
+              }}
+              placeholder="e.g. A user profile card with avatar, badge, and follow button in palette theme"
+              className="flex-1 h-9 px-3 text-[13px] rounded-lg border border-slate-200 dark:border-[#2B303C] bg-slate-50 dark:bg-[#171A21] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-[#D9480F]"
+            />
+            <button
+              type="submit"
+              disabled={aiLoading || !aiPrompt.trim()}
+              className="inline-flex items-center justify-center gap-1.5 h-9 px-4 text-xs font-semibold rounded-lg bg-[#D9480F] hover:bg-[#C2410C] text-white disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{aiLoading ? "Generating..." : "Generate with AI"}</span>
+            </button>
+          </div>
+          {aiError && (
+            <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
+              {aiError}
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] text-slate-500">
+            <span className="font-medium">Try prompts:</span>
+            {[
+              "Settings toggle switch card",
+              "Admin dashboard metric banner",
+              "Multi-step progress wizard",
+            ].map((presetPrompt) => (
+              <button
+                key={presetPrompt}
+                type="button"
+                onClick={() => setAiPrompt(presetPrompt)}
+                className="px-2 py-0.5 rounded border border-slate-200 dark:border-[#2B303C] bg-slate-50 dark:bg-[#171A21] text-slate-700 dark:text-slate-300 hover:border-[#D9480F]"
+              >
+                {presetPrompt}
+              </button>
+            ))}
+          </div>
+        </form>
+      )}
 
       {/* Controls Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -654,6 +854,42 @@ export function PlaygroundView({
                   </span>
                 </div>
               ))}
+            </div>
+          </div>
+
+          {/* Custom CLI & Zip Export Card */}
+          <div className="rounded-xl border border-slate-200 dark:border-[#232730] bg-white dark:bg-[#111318] p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Terminal className="w-4 h-4 text-[#D9480F] dark:text-[#FB923C]" />
+                <h3 className="font-display font-semibold text-xs text-slate-900 dark:text-white">
+                  CLI &amp; Zip Export
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={handleDownloadBundleZip}
+                disabled={bundleZipping}
+                className="inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium rounded-md bg-[#D9480F] hover:bg-[#C2410C] text-white disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
+              >
+                <Archive className="w-3 h-3" />
+                <span>{bundleZipping ? "Packaging..." : "Download Zip Bundle"}</span>
+              </button>
+            </div>
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-[11px] font-mono text-slate-500">
+                <span>Rune CLI command</span>
+                <button
+                  type="button"
+                  onClick={handleCopyCli}
+                  className="hover:text-slate-900 dark:hover:text-white transition-colors"
+                >
+                  {cliCopied ? "Copied Command" : "Copy CLI"}
+                </button>
+              </div>
+              <div className="px-3 py-2 rounded-lg bg-slate-900 text-slate-100 font-mono text-[11px] overflow-x-auto whitespace-nowrap">
+                <code>{cliCommand}</code>
+              </div>
             </div>
           </div>
         </div>
