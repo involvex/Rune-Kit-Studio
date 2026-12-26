@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  countPresetsByTag,
   createExportPreset,
+  derivePresetProjectType,
+  filterAndSortPresets,
   filterExportPresets,
   getBatchZipFilename,
   mergeImportedPresets,
@@ -156,4 +159,73 @@ test('getBatchZipFilename produces unique zip filenames for duplicate preset nam
   assert.equal(getBatchZipFilename({ name: 'Mobile Core' }, used), 'mobile-core-2.zip');
   assert.equal(getBatchZipFilename({ name: '  mobile core! ' }, used), 'mobile-core-3.zip');
   assert.equal(getBatchZipFilename({ name: 'Desktop App' }, used), 'desktop-app.zip');
+});
+
+test('countPresetsByTag and filterAndSortPresets filter by project type, target, and sort mode', () => {
+  const base = {
+    schemaVersion: 1 as const,
+    version: '0.1.0',
+    includeGalleryExample: true,
+  };
+  const list = [
+    {
+      ...base,
+      id: 'a',
+      name: 'Zebra Suite',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      projectName: 'zebra-suite',
+      kit: 'opencode' as const,
+      targets: ['desktop' as const, 'web' as const],
+      componentIds: ['button', 'card', 'dialog'],
+    },
+    {
+      ...base,
+      id: 'b',
+      name: 'Alpha Mobile',
+      createdAt: '2026-03-01T00:00:00.000Z',
+      projectName: 'alpha-mobile',
+      kit: 'palette' as const,
+      targets: ['android' as const],
+      componentIds: ['button'],
+    },
+    {
+      ...base,
+      id: 'c',
+      name: 'Middle Desk',
+      createdAt: '2026-02-01T00:00:00.000Z',
+      projectName: 'middle-desk',
+      kit: 'neutral' as const,
+      targets: ['desktop' as const],
+      componentIds: ['button', 'card'],
+    },
+  ];
+
+  assert.equal(derivePresetProjectType(list[0]), 'multi-platform');
+  assert.equal(derivePresetProjectType(list[1]), 'single-target');
+
+  assert.deepEqual(countPresetsByTag(list), {
+    all: 3,
+    'multi-platform': 1,
+    'single-target': 2,
+    desktop: 2,
+    android: 1,
+    web: 1,
+  });
+
+  assert.deepEqual(
+    filterAndSortPresets(list, { tag: 'multi-platform' }).map((p) => p.id),
+    ['a']
+  );
+  assert.deepEqual(
+    filterAndSortPresets(list, { tag: 'desktop', sort: 'components' }).map((p) => p.id),
+    ['a', 'c']
+  );
+  assert.deepEqual(
+    filterAndSortPresets(list, { tag: 'all', sort: 'name' }).map((p) => p.id),
+    ['b', 'c', 'a']
+  );
+  assert.deepEqual(
+    filterAndSortPresets(list, { tag: 'all', sort: 'newest' }).map((p) => p.id),
+    ['b', 'c', 'a']
+  );
 });

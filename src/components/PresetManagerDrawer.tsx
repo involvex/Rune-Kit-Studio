@@ -14,11 +14,16 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { getComponentById } from '../data/components';
 import { CustomTokenState, PlatformTarget, ThemeMode } from '../types/rune';
 import {
+  countPresetsByTag,
   ExportPreset,
-  filterExportPresets,
+  filterAndSortPresets,
+  formatProjectTypeLabel,
   getBatchZipFilename,
+  PresetFilterTag,
+  PresetSortMode,
   serializePresetJson,
   serializePresetLibraryJson,
   slugifyPresetName,
@@ -45,8 +50,34 @@ const TARGET_BADGE: Record<PlatformTarget, string> = {
   web: 'W',
 };
 
+const TARGET_LABEL: Record<PlatformTarget, string> = {
+  desktop: 'Desktop',
+  android: 'Android',
+  web: 'Web (Wasm)',
+};
+
+const FILTER_TAGS: { id: PresetFilterTag; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'multi-platform', label: 'Multi-Platform' },
+  { id: 'single-target', label: 'Single-Target' },
+  { id: 'desktop', label: 'Desktop' },
+  { id: 'android', label: 'Android' },
+  { id: 'web', label: 'Web' },
+];
+
 function formatTargetsCompact(targets: PlatformTarget[]): string {
   return targets.map((t) => TARGET_BADGE[t]).join('/');
+}
+
+function formatTargetsFull(targets: PlatformTarget[]): string {
+  return targets.map((t) => TARGET_LABEL[t]).join(', ');
+}
+
+function formatComponentPreview(componentIds: string[]): string {
+  if (componentIds.length === 0) return 'None queued';
+  const names = componentIds.map((id) => getComponentById(id)?.name ?? id);
+  if (names.length <= 5) return names.join(', ');
+  return `${names.slice(0, 5).join(', ')} +${names.length - 5} more`;
 }
 
 function formatSavedDate(iso: string): string {
@@ -94,6 +125,9 @@ export function PresetManagerDrawer({
   onImportFile,
 }: PresetManagerDrawerProps) {
   const [search, setSearch] = useState('');
+  const [activeTag, setActiveTag] = useState<PresetFilterTag>('all');
+  const [sortMode, setSortMode] = useState<PresetSortMode>('newest');
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
   const [renameError, setRenameError] = useState<string | null>(null);
@@ -107,7 +141,11 @@ export function PresetManagerDrawer({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
 
-  const filteredPresets = useMemo(() => filterExportPresets(presets, search), [presets, search]);
+  const tagCounts = useMemo(() => countPresetsByTag(presets), [presets]);
+  const filteredPresets = useMemo(
+    () => filterAndSortPresets(presets, { query: search, tag: activeTag, sort: sortMode }),
+    [presets, search, activeTag, sortMode]
+  );
   const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const allFilteredSelected =
     filteredPresets.length > 0 && filteredPresets.every((p) => selectedIdSet.has(p.id));
@@ -129,6 +167,7 @@ export function PresetManagerDrawer({
     if (!open) {
       setEditingId(null);
       setRenameError(null);
+      setHoveredId(null);
       setIsDragging(false);
       return;
     }
@@ -423,36 +462,85 @@ export function PresetManagerDrawer({
           </div>
 
           {presets.length > 0 && (
-            <div className="flex items-center justify-between gap-2 pt-0.5">
-              <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none whitespace-nowrap">
-                <input
-                  type="checkbox"
-                  checked={allFilteredSelected}
-                  onChange={toggleSelectAllFiltered}
-                  aria-label={allFilteredSelected ? 'Deselect all visible presets' : 'Select all visible presets'}
-                  className="w-3.5 h-3.5 accent-[#D9480F] rounded"
-                />
-                <span>
-                  {selectedPresets.length > 0
-                    ? `${selectedPresets.length} selected`
-                    : 'Select all'}
-                </span>
-              </label>
-
-              <button
-                type="button"
-                onClick={handleBatchExportZips}
-                disabled={selectedPresets.length === 0 || Boolean(batchProgress)}
-                className="inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium rounded-md border border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#171A21] text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 disabled:opacity-45 disabled:pointer-events-none"
+            <>
+              {/* Category Filtering Tags (Project Type & Target Platform) */}
+              <div
+                role="group"
+                aria-label="Filter presets by project type or platform"
+                className="flex items-center gap-1.5 flex-wrap"
               >
-                <Archive className="w-3.5 h-3.5" />
-                <span>
-                  {batchProgress
-                    ? `Exporting ${batchProgress.current}/${batchProgress.total}...`
-                    : `Export Zips${selectedPresets.length > 0 ? ` (${selectedPresets.length})` : ''}`}
-                </span>
-              </button>
-            </div>
+                {FILTER_TAGS.map((tag) => {
+                  const active = activeTag === tag.id;
+                  const count = tagCounts[tag.id];
+                  return (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onClick={() => setActiveTag(tag.id)}
+                      aria-pressed={active}
+                      className={`inline-flex items-center gap-1 h-6 px-2 text-[11px] font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
+                        active
+                          ? 'bg-slate-900 border-slate-900 text-white dark:bg-white dark:border-white dark:text-slate-950'
+                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100 dark:bg-[#171A21] dark:border-[#2B303C] dark:text-slate-300 dark:hover:bg-white/10'
+                      }`}
+                    >
+                      <span>{tag.label}</span>
+                      <span
+                        className={`font-mono text-[10px] tabular-nums ${
+                          active ? 'opacity-80' : 'text-slate-400 dark:text-slate-500'
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
+                <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none whitespace-nowrap">
+                  <input
+                    type="checkbox"
+                    checked={allFilteredSelected}
+                    onChange={toggleSelectAllFiltered}
+                    aria-label={allFilteredSelected ? 'Deselect all visible presets' : 'Select all visible presets'}
+                    className="w-3.5 h-3.5 accent-[#D9480F] rounded"
+                  />
+                  <span>
+                    {selectedPresets.length > 0
+                      ? `${selectedPresets.length} selected`
+                      : 'Select all'}
+                  </span>
+                </label>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <select
+                    value={sortMode}
+                    onChange={(e) => setSortMode(e.target.value as PresetSortMode)}
+                    aria-label="Sort saved presets"
+                    className="h-7 px-2 text-[11px] font-medium rounded-md border border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#171A21] text-slate-700 dark:text-slate-200 outline-none focus:border-[#D9480F]"
+                  >
+                    <option value="newest">Newest</option>
+                    <option value="name">Name A–Z</option>
+                    <option value="components">Most Components</option>
+                  </select>
+
+                  <button
+                    type="button"
+                    onClick={handleBatchExportZips}
+                    disabled={selectedPresets.length === 0 || Boolean(batchProgress)}
+                    className="inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium rounded-md border border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#171A21] text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 disabled:opacity-45 disabled:pointer-events-none"
+                  >
+                    <Archive className="w-3.5 h-3.5" />
+                    <span>
+                      {batchProgress
+                        ? `Exporting ${batchProgress.current}/${batchProgress.total}...`
+                        : `Export Zips${selectedPresets.length > 0 ? ` (${selectedPresets.length})` : ''}`}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </>
           )}
 
           {isDragging && (
@@ -507,15 +595,33 @@ export function PresetManagerDrawer({
               </button>
             </div>
           ) : filteredPresets.length === 0 ? (
-            <div className="px-6 py-12 text-center text-xs text-slate-500 dark:text-slate-400">
-              No presets match &ldquo;{search.trim()}&rdquo;.
+            <div className="px-6 py-12 text-center space-y-2.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                No presets match your current filter{search.trim() ? ` for “${search.trim()}”` : ''}.
+              </p>
+              {(activeTag !== 'all' || search.trim()) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTag('all');
+                    setSearch('');
+                  }}
+                  className="text-xs font-medium text-[#C2410C] dark:text-[#FB923C] hover:underline"
+                >
+                  Clear filters
+                </button>
+              )}
             </div>
           ) : (
-            filteredPresets.map((preset) => {
+            filteredPresets.map((preset, index) => {
               const isEditing = editingId === preset.id;
               const isExpanded = expandedId === preset.id;
               const isCopied = copiedId === preset.id;
+              const isHovered = hoveredId === preset.id;
+              const flipTooltipUp = filteredPresets.length >= 3 && index >= filteredPresets.length - 1;
+              const tooltipId = `preset-tooltip-${preset.id}`;
               const savedDate = formatSavedDate(preset.createdAt);
+              const projectTypeLabel = formatProjectTypeLabel(preset);
 
               return (
                 <article key={preset.id} className="px-5 py-4 space-y-3">
@@ -568,20 +674,67 @@ export function PresetManagerDrawer({
                           aria-label={`Select preset '${preset.name}' for batch export`}
                           className="mt-1 w-3.5 h-3.5 accent-[#D9480F] shrink-0 cursor-pointer"
                         />
-                        <div className="min-w-0">
-                          <h3 className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                        <div
+                          className="relative min-w-0 outline-none rounded-md -mx-1.5 px-1.5 py-0.5 focus-visible:ring-2 focus-visible:ring-[#D9480F]/50"
+                          tabIndex={0}
+                          aria-describedby={isHovered ? tooltipId : undefined}
+                          onMouseEnter={() => setHoveredId(preset.id)}
+                          onMouseLeave={() => setHoveredId((prev) => (prev === preset.id ? null : prev))}
+                          onFocus={() => setHoveredId(preset.id)}
+                          onBlur={() => setHoveredId((prev) => (prev === preset.id ? null : prev))}
+                        >
+                          <h3 className="text-sm font-semibold text-slate-900 dark:text-white truncate cursor-default">
                             {preset.name}
                           </h3>
                           <p className="mt-0.5 text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums leading-relaxed">
                             <span>
                               {preset.projectName} · {preset.kit} · {formatTargetsCompact(preset.targets)} · {preset.componentIds.length} component{preset.componentIds.length === 1 ? '' : 's'} · v{preset.version}
                             </span>
-                            {savedDate && (
-                              <span className="block text-[10px] text-slate-400 dark:text-slate-500">
-                                Saved {savedDate}
-                              </span>
-                            )}
+                            <span className="block text-[10px] text-slate-400 dark:text-slate-500">
+                              {projectTypeLabel}
+                              {savedDate ? ` · Saved ${savedDate}` : ''}
+                            </span>
                           </p>
+
+                          {/* Hover / Focus Preview Tooltip */}
+                          {isHovered && (
+                            <div
+                              id={tooltipId}
+                              role="tooltip"
+                              className={`pointer-events-none absolute left-0 z-30 w-80 max-w-[calc(100vw-4rem)] rounded-lg border border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#171A21] shadow-xl p-3 text-xs space-y-2 ${
+                                flipTooltipUp ? 'bottom-full mb-2' : 'top-full mt-2'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100 dark:border-[#232730]">
+                                <span className="font-semibold text-slate-900 dark:text-white truncate">
+                                  {preset.name}
+                                </span>
+                                <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
+                                  {projectTypeLabel}
+                                </span>
+                              </div>
+                              <dl className="grid grid-cols-[72px_minmax(0,1fr)] gap-x-2.5 gap-y-1.5 text-[11px]">
+                                <dt className="text-slate-500 dark:text-slate-400">Queue</dt>
+                                <dd className="font-mono text-slate-800 dark:text-slate-200">
+                                  {preset.componentIds.length} component{preset.componentIds.length === 1 ? '' : 's'}
+                                  <span className="block font-sans text-[10px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
+                                    {formatComponentPreview(preset.componentIds)}
+                                  </span>
+                                </dd>
+                                <dt className="text-slate-500 dark:text-slate-400">Targets</dt>
+                                <dd className="font-medium text-slate-800 dark:text-slate-200">
+                                  {formatTargetsFull(preset.targets)}
+                                </dd>
+                                <dt className="text-slate-500 dark:text-slate-400">Kit settings</dt>
+                                <dd className="font-mono text-slate-800 dark:text-slate-200">
+                                  {preset.kit} · v{preset.version}
+                                  <span className="block font-sans text-[10px] text-slate-500 dark:text-slate-400">
+                                    gallery.rs {preset.includeGalleryExample ? 'included' : 'omitted'}
+                                  </span>
+                                </dd>
+                              </dl>
+                            </div>
+                          )}
                         </div>
                       </div>
                       <button

@@ -218,6 +218,74 @@ export function filterExportPresets(presets: ExportPreset[], query: string): Exp
   });
 }
 
+export type PresetProjectType = 'multi-platform' | 'single-target';
+export type PresetFilterTag =
+  | 'all'
+  | 'multi-platform'
+  | 'single-target'
+  | PlatformTarget;
+export type PresetSortMode = 'newest' | 'name' | 'components';
+
+export function derivePresetProjectType(
+  preset: Pick<ExportPreset, 'targets'>
+): PresetProjectType {
+  return preset.targets.length >= 2 ? 'multi-platform' : 'single-target';
+}
+
+export function formatProjectTypeLabel(preset: Pick<ExportPreset, 'targets'>): string {
+  if (preset.targets.length >= 2) return 'Multi-Platform';
+  const target = preset.targets[0];
+  if (target === 'android') return 'Android App';
+  if (target === 'web') return 'Web / Wasm';
+  return 'Desktop App';
+}
+
+export function countPresetsByTag(presets: ExportPreset[]): Record<PresetFilterTag, number> {
+  const counts: Record<PresetFilterTag, number> = {
+    all: presets.length,
+    'multi-platform': 0,
+    'single-target': 0,
+    desktop: 0,
+    android: 0,
+    web: 0,
+  };
+  for (const preset of presets) {
+    const projectType = derivePresetProjectType(preset);
+    counts[projectType] += 1;
+    if (preset.targets.includes('desktop')) counts.desktop += 1;
+    if (preset.targets.includes('android')) counts.android += 1;
+    if (preset.targets.includes('web')) counts.web += 1;
+  }
+  return counts;
+}
+
+export function filterAndSortPresets(
+  presets: ExportPreset[],
+  options: { query?: string; tag?: PresetFilterTag; sort?: PresetSortMode }
+): ExportPreset[] {
+  const query = options.query ?? '';
+  const tag = options.tag ?? 'all';
+  const sort = options.sort ?? 'newest';
+
+  let list = filterExportPresets(presets, query);
+
+  if (tag === 'multi-platform' || tag === 'single-target') {
+    list = list.filter((preset) => derivePresetProjectType(preset) === tag);
+  } else if (tag === 'desktop' || tag === 'android' || tag === 'web') {
+    list = list.filter((preset) => preset.targets.includes(tag));
+  }
+
+  const copy = [...list];
+  if (sort === 'name') {
+    copy.sort((a, b) => a.name.localeCompare(b.name));
+  } else if (sort === 'components') {
+    copy.sort((a, b) => b.componentIds.length - a.componentIds.length || a.name.localeCompare(b.name));
+  } else {
+    copy.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+  return copy;
+}
+
 export function getBatchZipFilename(preset: Pick<ExportPreset, 'name'>, usedNames: Set<string>): string {
   const base = slugifyPresetName(preset.name);
   let candidate = `${base}.zip`;
