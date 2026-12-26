@@ -13,6 +13,7 @@ import {
   PresetTagColor,
   removeTagFromPreset,
   renameExportPreset,
+  reorderExportPresets,
   savePresetsToStorage,
   updatePresetNotes,
 } from '../utils/exportPresets';
@@ -203,6 +204,14 @@ export function ExportView({
       }
       return prev.filter((item) => item.id !== preset.id);
     });
+  };
+
+  const handleReorderPreset = (
+    sourceId: string,
+    targetId: string,
+    position: 'before' | 'after'
+  ) => {
+    setPresets((prev) => reorderExportPresets(prev, sourceId, targetId, position));
   };
 
   const handleUndoDelete = () => {
@@ -684,6 +693,7 @@ export function ExportView({
         onUpdateNotes={handleUpdatePresetNotes}
         onAddTag={handleAddPresetTag}
         onRemoveTag={handleRemovePresetTag}
+        onReorderPreset={handleReorderPreset}
         onDeletePreset={handleDeletePreset}
         onUndoDelete={handleUndoDelete}
         canUndoDelete={Boolean(lastDeleted)}

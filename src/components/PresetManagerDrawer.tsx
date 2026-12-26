@@ -1,4 +1,4 @@
-import { type ChangeEvent, type DragEvent, type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type ChangeEvent, type DragEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import JSZip from 'jszip';
 import {
   Archive,
@@ -10,6 +10,7 @@ import {
   Copy,
   Download,
   FileText,
+  GripVertical,
   Italic,
   Link2,
   List,
@@ -55,11 +56,14 @@ interface PresetManagerDrawerProps {
   onUpdateNotes: (id: string, notes: string) => { ok: true } | { ok: false; error: string };
   onAddTag: (id: string, label: string, color: PresetTagColor) => { ok: true } | { ok: false; error: string };
   onRemoveTag: (id: string, label: string) => void;
+  onReorderPreset: (sourceId: string, targetId: string, position: 'before' | 'after') => void;
   onDeletePreset: (preset: ExportPreset) => void;
   onUndoDelete?: () => void;
   canUndoDelete?: boolean;
   onImportFile: (file: File) => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
 }
+
+const PRESET_DRAG_MIME = 'application/x-runekit-preset-id';
 
 const TARGET_BADGE: Record<PlatformTarget, string> = {
   desktop: 'D',
@@ -139,6 +143,7 @@ export function PresetManagerDrawer({
   onUpdateNotes,
   onAddTag,
   onRemoveTag,
+  onReorderPreset,
   onDeletePreset,
   onUndoDelete,
   canUndoDelete = false,
@@ -147,7 +152,7 @@ export function PresetManagerDrawer({
   const [search, setSearch] = useState('');
   const [activeTag, setActiveTag] = useState<PresetFilterTag>('all');
   const [activeCustomLabel, setActiveCustomLabel] = useState<string | null>(null);
-  const [sortMode, setSortMode] = useState<PresetSortMode>('newest');
+  const [sortMode, setSortMode] = useState<PresetSortMode>('custom');
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
@@ -166,11 +171,16 @@ export function PresetManagerDrawer({
   const [batchProgress, setBatchProgress] = useState<{ current: number; total: number } | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'error' | 'success'; message: string; allowUndo?: boolean } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [draggedPresetId, setDraggedPresetId] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ id: string; position: 'before' | 'after' } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
   const notesTextareaRef = useRef<HTMLTextAreaElement>(null);
   const tagInputRef = useRef<HTMLInputElement>(null);
+  const draggedPresetIdRef = useRef<string | null>(null);
+  const cardRefs = useRef<Record<string, HTMLElement | null>>({});
+  const handleRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const tagCounts = useMemo(() => countPresetsByTag(presets), [presets]);
   const uniqueCustomTags = useMemo(() => collectUniquePresetTags(presets), [presets]);
@@ -226,6 +236,9 @@ export function PresetManagerDrawer({
       setNotesPreviewMode(false);
       setHoveredId(null);
       setIsDragging(false);
+      draggedPresetIdRef.current = null;
+      setDraggedPresetId(null);
+      setDropTarget(null);
       return;
     }
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -413,14 +426,125 @@ export function PresetManagerDrawer({
     await handleIncomingFile(file);
   };
 
+  const isPresetDragEvent = (e: DragEvent<HTMLElement>): boolean =>
+    Boolean(draggedPresetIdRef.current) || e.dataTransfer.types.includes(PRESET_DRAG_MIME);
+
   const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
+    if (isPresetDragEvent(e)) return;
+    if (!e.dataTransfer.types.includes('Files')) return;
     e.preventDefault();
     if (!isDragging) setIsDragging(true);
   };
 
   const handleDragLeave = (e: DragEvent<HTMLDivElement>) => {
+    if (isPresetDragEvent(e)) return;
     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
       setIsDragging(false);
+    }
+  };
+
+  const clearPresetDrag = () => {
+    draggedPresetIdRef.current = null;
+    setDraggedPresetId(null);
+    setDropTarget(null);
+  };
+
+  const canReorder = sortMode === 'custom' && filteredPresets.length >= 2;
+
+  const handlePresetDragStart = (e: DragEvent<HTMLButtonElement>, preset: ExportPreset) => {
+    if (!canReorder) {
+      e.preventDefault();
+      return;
+    }
+    setHoveredId(null);
+    setIsDragging(false);
+    draggedPresetIdRef.current = preset.id;
+    setDraggedPresetId(preset.id);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData(PRESET_DRAG_MIME, preset.id);
+    e.dataTransfer.setData('text/plain', preset.name);
+
+    const cardEl = cardRefs.current[preset.id];
+    if (cardEl && typeof e.dataTransfer.setDragImage === 'function') {
+      e.dataTransfer.setDragImage(cardEl, 28, 24);
+    }
+  };
+
+  const handlePresetDragOver = (e: DragEvent<HTMLElement>, targetPreset: ExportPreset) => {
+    if (!canReorder || !isPresetDragEvent(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'move';
+
+    const sourceId = draggedPresetIdRef.current;
+    if (sourceId === targetPreset.id) {
+      if (dropTarget) setDropTarget(null);
+      return;
+    }
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const position: 'before' | 'after' = e.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
+    if (!dropTarget || dropTarget.id !== targetPreset.id || dropTarget.position !== position) {
+      setDropTarget({ id: targetPreset.id, position });
+    }
+  };
+
+  const handlePresetDrop = (e: DragEvent<HTMLElement>, targetPreset: ExportPreset) => {
+    const sourceId = draggedPresetIdRef.current || e.dataTransfer.getData(PRESET_DRAG_MIME);
+    if (!sourceId) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (canReorder && sourceId !== targetPreset.id) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const position: 'before' | 'after' = e.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
+      const sourcePreset = presets.find((p) => p.id === sourceId);
+      onReorderPreset(sourceId, targetPreset.id, position);
+      if (sourcePreset) {
+        setFeedback({
+          type: 'success',
+          message: `Moved "${sourcePreset.name}" ${position === 'before' ? 'above' : 'below'} "${targetPreset.name}".`,
+        });
+      }
+    }
+    clearPresetDrag();
+  };
+
+  const handlePresetKeyReorder = (
+    e: ReactKeyboardEvent<HTMLButtonElement>,
+    preset: ExportPreset,
+    index: number
+  ) => {
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (sortMode !== 'custom') {
+        setSortMode('custom');
+        setFeedback({
+          type: 'success',
+          message: 'Switched to Custom Order — drag handles or use Arrow keys to reorder.',
+        });
+        return;
+      }
+      if (index > 0) {
+        onReorderPreset(preset.id, filteredPresets[index - 1].id, 'before');
+        setFeedback({ type: 'success', message: `Moved "${preset.name}" up.` });
+        window.requestAnimationFrame(() => handleRefs.current[preset.id]?.focus());
+      }
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (sortMode !== 'custom') {
+        setSortMode('custom');
+        setFeedback({
+          type: 'success',
+          message: 'Switched to Custom Order — drag handles or use Arrow keys to reorder.',
+        });
+        return;
+      }
+      if (index < filteredPresets.length - 1) {
+        onReorderPreset(preset.id, filteredPresets[index + 1].id, 'after');
+        setFeedback({ type: 'success', message: `Moved "${preset.name}" down.` });
+        window.requestAnimationFrame(() => handleRefs.current[preset.id]?.focus());
+      }
     }
   };
 
@@ -502,6 +626,10 @@ export function PresetManagerDrawer({
   };
 
   const handleDrop = async (e: DragEvent<HTMLDivElement>) => {
+    if (isPresetDragEvent(e)) {
+      clearPresetDrag();
+      return;
+    }
     e.preventDefault();
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
@@ -552,7 +680,7 @@ export function PresetManagerDrawer({
               </span>
             </div>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Rename, inspect, delete, or import JSON files to restore your workspace.
+              Drag handles to prioritize, rename, inspect, delete, or import JSON presets.
             </p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -716,6 +844,7 @@ export function PresetManagerDrawer({
                     aria-label="Sort saved presets"
                     className="h-7 px-2 text-[11px] font-medium rounded-md border border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#171A21] text-slate-700 dark:text-slate-200 outline-none focus:border-[#D9480F]"
                   >
+                    <option value="custom">Custom Order</option>
                     <option value="newest">Newest</option>
                     <option value="name">Name A–Z</option>
                     <option value="components">Most Components</option>
@@ -820,8 +949,40 @@ export function PresetManagerDrawer({
               const savedDate = formatSavedDate(preset.createdAt);
               const projectTypeLabel = formatProjectTypeLabel(preset);
 
+              const isBeingDragged = draggedPresetId === preset.id;
+              const isDropBefore = dropTarget?.id === preset.id && dropTarget.position === 'before' && !isBeingDragged;
+              const isDropAfter = dropTarget?.id === preset.id && dropTarget.position === 'after' && !isBeingDragged;
+
               return (
-                <article key={preset.id} className="px-5 py-4 space-y-3">
+                <article
+                  key={preset.id}
+                  ref={(el) => {
+                    cardRefs.current[preset.id] = el;
+                  }}
+                  data-preset-id={preset.id}
+                  onDragOver={(e) => handlePresetDragOver(e, preset)}
+                  onDrop={(e) => handlePresetDrop(e, preset)}
+                  className={`relative px-5 py-4 space-y-3 transition-opacity ${
+                    isBeingDragged ? 'opacity-45 bg-slate-50/80 dark:bg-white/[0.03]' : ''
+                  }`}
+                >
+                  {isDropBefore && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-0 left-3 right-3 h-0.5 bg-[#D9480F] dark:bg-[#FB923C] z-20"
+                    >
+                      <span className="absolute -left-1 -top-[3px] w-2 h-2 rounded-full bg-[#D9480F] dark:bg-[#FB923C]" />
+                    </div>
+                  )}
+                  {isDropAfter && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-0 left-3 right-3 h-0.5 bg-[#D9480F] dark:bg-[#FB923C] z-20"
+                    >
+                      <span className="absolute -left-1 -top-[3px] w-2 h-2 rounded-full bg-[#D9480F] dark:bg-[#FB923C]" />
+                    </div>
+                  )}
+
                   {/* Title / Inline Rename Form */}
                   {isEditing ? (
                     <form
@@ -863,7 +1024,45 @@ export function PresetManagerDrawer({
                     </form>
                   ) : (
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-start gap-2.5 min-w-0">
+                      <div className="flex items-start gap-2 min-w-0">
+                        {presets.length >= 2 && (
+                          <button
+                            ref={(el) => {
+                              handleRefs.current[preset.id] = el;
+                            }}
+                            type="button"
+                            draggable={canReorder}
+                            onDragStart={(e) => handlePresetDragStart(e, preset)}
+                            onDragEnd={clearPresetDrag}
+                            onKeyDown={(e) => handlePresetKeyReorder(e, preset, index)}
+                            onClick={() => {
+                              if (sortMode !== 'custom') {
+                                setSortMode('custom');
+                                setFeedback({
+                                  type: 'success',
+                                  message: 'Switched to Custom Order — drag handles or use Arrow keys to reorder.',
+                                });
+                              }
+                            }}
+                            aria-label={
+                              canReorder
+                                ? `Reorder preset '${preset.name}' (drag or use Arrow Up and Arrow Down)`
+                                : `Switch to Custom Order to reorder preset '${preset.name}'`
+                            }
+                            title={
+                              canReorder
+                                ? 'Drag to reorder (or Arrow Up / Down)'
+                                : 'Click to switch to Custom Order and reorder'
+                            }
+                            className={`mt-0.5 -ml-1 w-5 h-5 inline-flex items-center justify-center rounded transition-colors shrink-0 ${
+                              canReorder
+                                ? 'text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 cursor-grab active:cursor-grabbing'
+                                : 'text-slate-300 dark:text-slate-600 hover:text-slate-500 dark:hover:text-slate-400 cursor-pointer'
+                            }`}
+                          >
+                            <GripVertical className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                         <input
                           type="checkbox"
                           checked={selectedIdSet.has(preset.id)}

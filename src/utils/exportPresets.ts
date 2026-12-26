@@ -446,7 +446,7 @@ export type PresetFilterTag =
   | 'multi-platform'
   | 'single-target'
   | PlatformTarget;
-export type PresetSortMode = 'newest' | 'name' | 'components';
+export type PresetSortMode = 'custom' | 'newest' | 'name' | 'components';
 
 export function derivePresetProjectType(
   preset: Pick<ExportPreset, 'targets'>
@@ -505,7 +505,9 @@ export function filterAndSortPresets(
   }
 
   const copy = [...list];
-  if (sort === 'name') {
+  if (sort === 'custom') {
+    return copy;
+  } else if (sort === 'name') {
     copy.sort((a, b) => a.name.localeCompare(b.name));
   } else if (sort === 'components') {
     copy.sort((a, b) => b.componentIds.length - a.componentIds.length || a.name.localeCompare(b.name));
@@ -513,6 +515,25 @@ export function filterAndSortPresets(
     copy.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
   return copy;
+}
+
+export function reorderExportPresets(
+  presets: ExportPreset[],
+  sourceId: string,
+  targetId: string,
+  position: 'before' | 'after' = 'before'
+): ExportPreset[] {
+  if (!sourceId || !targetId || sourceId === targetId) return presets;
+  const sourceIndex = presets.findIndex((p) => p.id === sourceId);
+  const targetIndex = presets.findIndex((p) => p.id === targetId);
+  if (sourceIndex === -1 || targetIndex === -1) return presets;
+
+  const next = [...presets];
+  const [moved] = next.splice(sourceIndex, 1);
+  const adjustedTargetIndex = next.findIndex((p) => p.id === targetId);
+  const insertIndex = position === 'after' ? adjustedTargetIndex + 1 : adjustedTargetIndex;
+  next.splice(insertIndex, 0, moved);
+  return next;
 }
 
 export function getBatchZipFilename(preset: Pick<ExportPreset, 'name'>, usedNames: Set<string>): string {

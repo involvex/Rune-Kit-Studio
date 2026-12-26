@@ -15,6 +15,7 @@ import {
   parsePresetJson,
   removeTagFromPreset,
   renameExportPreset,
+  reorderExportPresets,
   sanitizePresetTags,
   serializePresetJson,
   serializePresetLibraryJson,
@@ -354,4 +355,46 @@ test('custom color-coded tags support add, validation, remove, aggregation, roun
   if (rem2.ok) {
     assert.equal(rem2.value[0].tags, undefined);
   }
+});
+
+test('reorderExportPresets moves items before/after immutably and custom sort preserves order', () => {
+  const base = {
+    schemaVersion: 1 as const,
+    version: '0.1.0',
+    kit: 'opencode' as const,
+    componentIds: ['button'],
+    includeGalleryExample: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  };
+  const list = [
+    { ...base, id: 'p1', name: 'First', projectName: 'first', targets: ['desktop' as const] },
+    { ...base, id: 'p2', name: 'Second', projectName: 'second', targets: ['android' as const] },
+    { ...base, id: 'p3', name: 'Third', projectName: 'third', targets: ['web' as const] },
+    { ...base, id: 'p4', name: 'Fourth', projectName: 'fourth', targets: ['desktop' as const] },
+  ];
+
+  // Same id or missing id returns original reference
+  assert.equal(reorderExportPresets(list, 'p1', 'p1', 'after'), list);
+  assert.equal(reorderExportPresets(list, 'missing', 'p1', 'before'), list);
+  assert.equal(reorderExportPresets(list, 'p1', 'missing', 'before'), list);
+
+  // Move p3 before p1
+  const movedUp = reorderExportPresets(list, 'p3', 'p1', 'before');
+  assert.deepEqual(movedUp.map((p) => p.id), ['p3', 'p1', 'p2', 'p4']);
+  // Original untouched
+  assert.deepEqual(list.map((p) => p.id), ['p1', 'p2', 'p3', 'p4']);
+
+  // Move p1 after p4
+  const movedDown = reorderExportPresets(movedUp, 'p1', 'p4', 'after');
+  assert.deepEqual(movedDown.map((p) => p.id), ['p3', 'p2', 'p4', 'p1']);
+
+  // Custom sort preserves manual order (even when filtered to desktop)
+  assert.deepEqual(
+    filterAndSortPresets(movedDown, { sort: 'custom' }).map((p) => p.id),
+    ['p3', 'p2', 'p4', 'p1']
+  );
+  assert.deepEqual(
+    filterAndSortPresets(movedDown, { tag: 'desktop', sort: 'custom' }).map((p) => p.id),
+    ['p4', 'p1']
+  );
 });
