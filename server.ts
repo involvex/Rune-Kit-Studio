@@ -9,17 +9,25 @@ async function startServer() {
   const app = express();
   app.use(express.json());
 
-  const ai = new GoogleGenAI({
-    apiKey: process.env.GEMINI_API_KEY,
-    httpOptions: { headers: { "User-Agent": "aistudio-build" } },
-  });
-
   app.post("/api/gemini/generate", async (req, res) => {
     try {
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({
+          error:
+            "GEMINI_API_KEY is not configured. Add it in Settings > Secrets.",
+        });
+      }
+
       const { prompt } = req.body;
       if (!prompt) {
         return res.status(400).json({ error: "Prompt is required" });
       }
+
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: { headers: { "User-Agent": "aistudio-build" } },
+      });
 
       const interaction = await ai.interactions.create({
         model: "gemini-helium",
@@ -31,16 +39,19 @@ async function startServer() {
 
       const output = interaction.output_text || "";
       res.json({ output });
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Gemini API error:", err);
-      res
-        .status(500)
-        .json({ error: err.message || "Failed to generate AI response." });
+      res.status(500).json({
+        error:
+          err instanceof Error
+            ? err.message
+            : "Failed to generate AI response.",
+      });
     }
   });
 
   const vite = await createViteServer({
-    server: { middlewareMode: true },
+    server: { middlewareMode: true, hmr: false },
     appType: "spa",
   });
 
@@ -67,4 +78,7 @@ async function startServer() {
   });
 }
 
-startServer();
+startServer().catch((err) => {
+  console.error("Failed to start dev server:", err);
+  process.exit(1);
+});

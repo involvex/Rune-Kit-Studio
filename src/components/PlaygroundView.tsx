@@ -21,7 +21,12 @@ import {
   RUNE_COMPONENTS,
 } from "../data/components";
 import { DEFAULT_CUSTOM_TOKENS } from "../data/tokens";
-import { KitPreset, PlatformTarget, ThemeMode } from "../types/rune";
+import {
+  ComponentDoc,
+  KitPreset,
+  PlatformTarget,
+  ThemeMode,
+} from "../types/rune";
 import { TokenKind, tokenizeCode } from "../utils/highlightRust";
 import {
   generateComponentSnippet,
@@ -32,9 +37,11 @@ import {
   injectInspectorIntoCode,
   InspectorStyleState,
 } from "../utils/inspectorStyle";
+import { insertComponentIntoRustCode } from "../utils/playgroundInsert";
 import { parseRustToPreview } from "../utils/rustParser";
 import { ComponentInspectorPanel } from "./ComponentInspectorPanel";
 import { ComponentPreview } from "./ComponentPreview";
+import { PlaygroundComponentPicker } from "./PlaygroundComponentPicker";
 
 interface PlaygroundViewProps {
   initialComponentId?: string | null;
@@ -224,6 +231,8 @@ export function PlaygroundView({
   const [aiSuccessMessage, setAiSuccessMessage] = useState<string | null>(null);
   const [cliCopied, setCliCopied] = useState(false);
   const [bundleZipping, setBundleZipping] = useState(false);
+  const [lastInsertedName, setLastInsertedName] = useState<string | null>(null);
+  const editorCursorRef = useRef<number | undefined>(undefined);
 
   const cleanAiRustOutput = (raw: string): string => {
     let cleaned = raw.trim();
@@ -349,6 +358,22 @@ export function PlaygroundView({
         accentHex,
       ),
     );
+  };
+
+  const handleInsertComponent = (doc: ComponentDoc) => {
+    const result = insertComponentIntoRustCode(
+      code,
+      doc,
+      getDefaultProps(doc),
+      { platform, kit, theme, accentHex },
+      editorCursorRef.current,
+    );
+    setCode(result.code);
+    setSelectedId(doc.id);
+    setLastInsertedName(doc.name);
+    window.setTimeout(() => {
+      setLastInsertedName((prev) => (prev === doc.name ? null : prev));
+    }, 2400);
   };
 
   const handlePlatformSwitch = (nextPlatform: PlatformTarget) => {
@@ -568,6 +593,15 @@ export function PlaygroundView({
         </form>
       )}
 
+      {/* Quick-Search & Component Insert Bar */}
+      <PlaygroundComponentPicker
+        activeComponentId={activeDoc.id}
+        platform={effectivePlatform}
+        onInsertComponent={handleInsertComponent}
+        onLoadComponent={(comp) => handleComponentSelect(comp.id)}
+        lastInsertedName={lastInsertedName}
+      />
+
       {/* Controls Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
@@ -753,7 +787,19 @@ export function PlaygroundView({
               <textarea
                 aria-label="Editable Rust code editor"
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
+                onChange={(e) => {
+                  editorCursorRef.current = e.currentTarget.selectionStart;
+                  setCode(e.target.value);
+                }}
+                onClick={(e) => {
+                  editorCursorRef.current = e.currentTarget.selectionStart;
+                }}
+                onKeyUp={(e) => {
+                  editorCursorRef.current = e.currentTarget.selectionStart;
+                }}
+                onSelect={(e) => {
+                  editorCursorRef.current = e.currentTarget.selectionStart;
+                }}
                 onScroll={handleEditorScroll}
                 onKeyDown={handleEditorKeyDown}
                 spellCheck={false}

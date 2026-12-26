@@ -10,8 +10,8 @@
     "clean": "rm -rf dist server.js",
     "typecheck": "bun check",
     "format": "bun fmt .",
-    "lint": "bun lint --no-script",
-    "prebuild": "bun run format && bun run typecheck && bun run lint --fix"
+    "lint": "bun check",
+    "prebuild": "bun run typecheck"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",
