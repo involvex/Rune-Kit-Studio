@@ -439,3 +439,25 @@ test('computePresetLibraryStats computes totals, top platform, ties, and empty s
     topPlatformCount: 1,
   });
 });
+
+test('filterExportPresets matches preset names and platform target aliases', () => {
+  const base = {
+    schemaVersion: 1 as const,
+    version: '0.1.0',
+    kit: 'opencode' as const,
+    componentIds: ['button'],
+    includeGalleryExample: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+  };
+  const list = [
+    { ...base, id: 'd', name: 'Studio Shell', projectName: 'studio-shell', targets: ['desktop' as const] },
+    { ...base, id: 'a', name: 'Field Companion', projectName: 'field-app', targets: ['android' as const] },
+    { ...base, id: 'w', name: 'Analytics Portal', projectName: 'analytics', targets: ['web' as const] },
+  ];
+
+  assert.deepEqual(filterExportPresets(list, 'wasm').map((p) => p.id), ['w']);
+  assert.deepEqual(filterExportPresets(list, 'macos studio').map((p) => p.id), ['d']);
+  assert.deepEqual(filterExportPresets(list, 'ndk').map((p) => p.id), ['a']);
+  assert.deepEqual(filterExportPresets(list, 'mobile').map((p) => p.id), ['a']);
+  assert.deepEqual(filterExportPresets(list, 'portal desktop').map((p) => p.id), []);
+});

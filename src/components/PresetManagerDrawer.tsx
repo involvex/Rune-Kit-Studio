@@ -178,6 +178,7 @@ export function PresetManagerDrawer({
   const [dropTarget, setDropTarget] = useState<{ id: string; position: 'before' | 'after' } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
   const notesTextareaRef = useRef<HTMLTextAreaElement>(null);
   const tagInputRef = useRef<HTMLInputElement>(null);
@@ -256,6 +257,9 @@ export function PresetManagerDrawer({
           setNotesEditingId(null);
           setNotesError(null);
           setNotesPreviewMode(false);
+        } else if (search && document.activeElement === searchInputRef.current) {
+          e.preventDefault();
+          setSearch('');
         } else {
           e.preventDefault();
           onClose();
@@ -264,7 +268,7 @@ export function PresetManagerDrawer({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, editingId, notesEditingId, onClose]);
+  }, [open, editingId, notesEditingId, search, onClose]);
 
   useEffect(() => {
     if (editingId) {
@@ -744,11 +748,12 @@ export function PresetManagerDrawer({
             <div className="relative flex-1 min-w-0">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
+                ref={searchInputRef}
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search title, keyword, or notes..."
-                aria-label="Search saved presets by title, keyword, or notes"
+                placeholder="Search name, platform, tag, or notes..."
+                aria-label="Search saved presets by name, platform target, tag, or notes"
                 className="w-full h-9 pl-8 pr-8 text-[13px] rounded-lg border border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#171A21] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-[#D9480F]"
               />
               {search && (

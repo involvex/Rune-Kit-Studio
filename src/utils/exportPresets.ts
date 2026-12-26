@@ -421,6 +421,12 @@ export function mergeImportedPresets(
   return [...imported, ...existing.filter((p) => !incomingIds.has(p.id))];
 }
 
+const PLATFORM_SEARCH_ALIASES: Record<PlatformTarget, string> = {
+  desktop: 'desktop macos win windows linux',
+  android: 'android ndk vulkan mobile',
+  web: 'web wasm webgpu browser',
+};
+
 export function filterExportPresets(presets: ExportPreset[], query: string): ExportPreset[] {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (terms.length === 0) return presets;
@@ -432,7 +438,7 @@ export function filterExportPresets(presets: ExportPreset[], query: string): Exp
       preset.version,
       preset.notes ?? '',
       ...(preset.tags ?? []).map((t) => t.label),
-      ...preset.targets,
+      ...preset.targets.map((target) => PLATFORM_SEARCH_ALIASES[target] ?? target),
     ]
       .join(' ')
       .toLowerCase();
