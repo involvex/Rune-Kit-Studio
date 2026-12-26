@@ -173,6 +173,51 @@ export function parsePresetJson(rawText: string): PresetResult<ExportPreset[]> {
   return { ok: true, value: results };
 }
 
+export function renameExportPreset(
+  presets: ExportPreset[],
+  id: string,
+  nextName: string
+): PresetResult<ExportPreset[]> {
+  const trimmed = nextName.trim();
+  if (!trimmed) {
+    return { ok: false, error: 'Preset name cannot be empty.' };
+  }
+  if (trimmed.length > 64) {
+    return { ok: false, error: 'Preset name must be 64 characters or fewer.' };
+  }
+  const index = presets.findIndex((p) => p.id === id);
+  if (index === -1) {
+    return { ok: false, error: 'Preset could not be found.' };
+  }
+  const updated = presets.map((p) => (p.id === id ? { ...p, name: trimmed } : p));
+  return { ok: true, value: updated };
+}
+
+export function mergeImportedPresets(
+  existing: ExportPreset[],
+  imported: ExportPreset[]
+): ExportPreset[] {
+  const incomingIds = new Set(imported.map((p) => p.id));
+  return [...imported, ...existing.filter((p) => !incomingIds.has(p.id))];
+}
+
+export function filterExportPresets(presets: ExportPreset[], query: string): ExportPreset[] {
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (terms.length === 0) return presets;
+  return presets.filter((preset) => {
+    const haystack = [
+      preset.name,
+      preset.projectName,
+      preset.kit,
+      preset.version,
+      ...preset.targets,
+    ]
+      .join(' ')
+      .toLowerCase();
+    return terms.every((term) => haystack.includes(term));
+  });
+}
+
 export function loadPresetsFromStorage(): ExportPreset[] {
   if (typeof window === 'undefined') return [];
   try {

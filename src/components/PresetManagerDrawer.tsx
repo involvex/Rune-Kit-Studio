@@ -1,0 +1,528 @@
+import { type ChangeEvent, type DragEvent, type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  Download,
+  Pencil,
+  RotateCcw,
+  Search,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import { PlatformTarget } from '../types/rune';
+import {
+  ExportPreset,
+  filterExportPresets,
+  serializePresetJson,
+  serializePresetLibraryJson,
+  slugifyPresetName,
+} from '../utils/exportPresets';
+
+interface PresetManagerDrawerProps {
+  open: boolean;
+  presets: ExportPreset[];
+  onClose: () => void;
+  onRestorePreset: (preset: ExportPreset) => void;
+  onRenamePreset: (id: string, nextName: string) => { ok: true } | { ok: false; error: string };
+  onDeletePreset: (preset: ExportPreset) => void;
+  onUndoDelete?: () => void;
+  canUndoDelete?: boolean;
+  onImportFile: (file: File) => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
+}
+
+const TARGET_BADGE: Record<PlatformTarget, string> = {
+  desktop: 'D',
+  android: 'A',
+  web: 'W',
+};
+
+function formatTargetsCompact(targets: PlatformTarget[]): string {
+  return targets.map((t) => TARGET_BADGE[t]).join('/');
+}
+
+function formatSavedDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function triggerJsonDownload(fileName: string, content: string): void {
+  const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+async function copyText(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand('copy');
+    document.body.removeChild(area);
+  }
+}
+
+export function PresetManagerDrawer({
+  open,
+  presets,
+  onClose,
+  onRestorePreset,
+  onRenamePreset,
+  onDeletePreset,
+  onUndoDelete,
+  canUndoDelete = false,
+  onImportFile,
+}: PresetManagerDrawerProps) {
+  const [search, setSearch] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
+  const [renameError, setRenameError] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ type: 'error' | 'success'; message: string; allowUndo?: boolean } | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const renameInputRef = useRef<HTMLInputElement>(null);
+
+  const filteredPresets = useMemo(() => filterExportPresets(presets, search), [presets, search]);
+
+  useEffect(() => {
+    if (!open) {
+      setEditingId(null);
+      setRenameError(null);
+      setIsDragging(false);
+      return;
+    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (editingId) {
+          e.preventDefault();
+          setEditingId(null);
+          setRenameError(null);
+        } else {
+          e.preventDefault();
+          onClose();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, editingId, onClose]);
+
+  useEffect(() => {
+    if (editingId) {
+      renameInputRef.current?.focus();
+      renameInputRef.current?.select();
+    }
+  }, [editingId]);
+
+  if (!open) return null;
+
+  const startRename = (preset: ExportPreset) => {
+    setEditingId(preset.id);
+    setEditingName(preset.name);
+    setRenameError(null);
+    setFeedback(null);
+  };
+
+  const cancelRename = () => {
+    setEditingId(null);
+    setEditingName('');
+    setRenameError(null);
+  };
+
+  const submitRename = (e: FormEvent<HTMLFormElement>, id: string) => {
+    e.preventDefault();
+    const res = onRenamePreset(id, editingName);
+    if (!res.ok) {
+      setRenameError(res.error);
+      return;
+    }
+    const trimmed = editingName.trim();
+    setEditingId(null);
+    setRenameError(null);
+    setFeedback({ type: 'success', message: `Renamed preset to "${trimmed}".` });
+  };
+
+  const handleDelete = (preset: ExportPreset) => {
+    if (editingId === preset.id) cancelRename();
+    if (expandedId === preset.id) setExpandedId(null);
+    onDeletePreset(preset);
+    setFeedback({
+      type: 'success',
+      message: `Deleted "${preset.name}".`,
+      allowUndo: true,
+    });
+  };
+
+  const handleCopyJson = async (preset: ExportPreset) => {
+    await copyText(serializePresetJson(preset));
+    setCopiedId(preset.id);
+    window.setTimeout(() => {
+      setCopiedId((prev) => (prev === preset.id ? null : prev));
+    }, 1800);
+  };
+
+  const handleExportAll = () => {
+    if (presets.length === 0) return;
+    triggerJsonDownload('runekit-presets.json', serializePresetLibraryJson(presets));
+    setFeedback({
+      type: 'success',
+      message: `Exported ${presets.length} preset${presets.length === 1 ? '' : 's'} to runekit-presets.json.`,
+    });
+  };
+
+  const handleIncomingFile = async (file: File) => {
+    const result = await onImportFile(file);
+    if (result.ok) {
+      setFeedback({ type: 'success', message: result.message });
+    } else {
+      setFeedback({ type: 'error', message: result.error });
+    }
+  };
+
+  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    await handleIncomingFile(file);
+  };
+
+  const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: DragEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+      setIsDragging(false);
+    }
+  };
+
+  const handleDrop = async (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (!file) return;
+    await handleIncomingFile(file);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex justify-end"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="preset-drawer-title"
+    >
+      {/* Backdrop */}
+      <button
+        type="button"
+        aria-label="Close preset manager"
+        onClick={onClose}
+        className="absolute inset-0 bg-slate-950/40 dark:bg-black/60 backdrop-blur-[2px] cursor-default"
+      />
+
+      {/* Drawer Panel */}
+      <div
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        className={`relative z-10 w-full max-w-lg h-full bg-white dark:bg-[#111318] border-l shadow-2xl flex flex-col transition-colors ${
+          isDragging
+            ? 'border-[#D9480F] dark:border-[#FB923C]'
+            : 'border-slate-200 dark:border-[#232730]'
+        }`}
+      >
+        {/* Header */}
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-[#232730] flex items-center justify-between gap-3 shrink-0">
+          <div className="min-w-0">
+            <div className="flex items-baseline gap-2">
+              <h2
+                id="preset-drawer-title"
+                className="font-display text-base font-semibold text-slate-900 dark:text-white"
+              >
+                Manage Presets
+              </h2>
+              <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
+                {presets.length} saved
+              </span>
+            </div>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              Rename, inspect, delete, or import JSON files to restore your workspace.
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {presets.length > 0 && (
+              <button
+                type="button"
+                onClick={handleExportAll}
+                className="inline-flex items-center gap-1 h-8 px-2.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#2B303C] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Export All</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close Manage Presets drawer"
+              className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Search + Import Toolbar */}
+        <div className="px-5 py-3 border-b border-slate-200 dark:border-[#232730] bg-slate-50/70 dark:bg-[#14171D] space-y-2.5 shrink-0">
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search presets..."
+                aria-label="Search saved presets"
+                className="w-full h-9 pl-8 pr-3 text-[13px] rounded-lg border border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#171A21] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-[#D9480F]"
+              />
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,application/json"
+              onChange={handleFileChange}
+              className="hidden"
+              aria-label="Import preset JSON file to restore workspace"
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold rounded-lg bg-[#D9480F] hover:bg-[#C2410C] text-white transition-colors whitespace-nowrap shrink-0"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>Import &amp; Restore</span>
+            </button>
+          </div>
+
+          {isDragging && (
+            <div className="px-3 py-2 rounded-lg border border-dashed border-[#D9480F] dark:border-[#FB923C] bg-[#D9480F]/5 dark:bg-[#FB923C]/10 text-xs font-medium text-[#C2410C] dark:text-[#FDBA74] text-center">
+              Drop a .json preset file to import and restore workspace
+            </div>
+          )}
+
+          {feedback && (
+            <div
+              role={feedback.type === 'error' ? 'alert' : 'status'}
+              className={`flex items-center justify-between gap-2 text-xs font-medium ${
+                feedback.type === 'error'
+                  ? 'text-red-600 dark:text-red-400'
+                  : 'text-emerald-600 dark:text-emerald-400'
+              }`}
+            >
+              <span className="min-w-0 truncate">{feedback.message}</span>
+              {feedback.allowUndo && canUndoDelete && onUndoDelete && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onUndoDelete();
+                    setFeedback({ type: 'success', message: 'Restored deleted preset.' });
+                  }}
+                  className="underline font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap shrink-0"
+                >
+                  Undo
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Scrollable Preset List */}
+        <div className="flex-1 overflow-y-auto divide-y divide-slate-200 dark:divide-[#232730]">
+          {presets.length === 0 ? (
+            <div className="h-full min-h-[260px] flex flex-col items-center justify-center px-8 text-center">
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
+                No saved presets yet
+              </p>
+              <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400 max-w-xs">
+                Save your current export bundle from the Export view, or import a previously saved <code className="font-mono">.json</code> preset file to restore your workspace right away.
+              </p>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="mt-4 inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#2B303C] bg-slate-50 dark:bg-[#171A21] text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Import .json preset</span>
+              </button>
+            </div>
+          ) : filteredPresets.length === 0 ? (
+            <div className="px-6 py-12 text-center text-xs text-slate-500 dark:text-slate-400">
+              No presets match &ldquo;{search.trim()}&rdquo;.
+            </div>
+          ) : (
+            filteredPresets.map((preset) => {
+              const isEditing = editingId === preset.id;
+              const isExpanded = expandedId === preset.id;
+              const isCopied = copiedId === preset.id;
+              const savedDate = formatSavedDate(preset.createdAt);
+
+              return (
+                <article key={preset.id} className="px-5 py-4 space-y-3">
+                  {/* Title / Inline Rename Form */}
+                  {isEditing ? (
+                    <form
+                      onSubmit={(e) => submitRename(e, preset.id)}
+                      className="space-y-1.5"
+                    >
+                      <div className="flex items-center gap-2">
+                        <input
+                          ref={renameInputRef}
+                          type="text"
+                          value={editingName}
+                          onChange={(e) => {
+                            setEditingName(e.target.value);
+                            if (renameError) setRenameError(null);
+                          }}
+                          maxLength={64}
+                          aria-label="New preset name"
+                          className="flex-1 min-w-0 h-8 px-2.5 text-sm font-medium rounded-md border border-[#D9480F] bg-white dark:bg-[#171A21] text-slate-900 dark:text-white outline-none"
+                        />
+                        <button
+                          type="submit"
+                          className="h-8 px-2.5 text-xs font-semibold rounded-md bg-[#D9480F] hover:bg-[#C2410C] text-white transition-colors whitespace-nowrap shrink-0"
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          onClick={cancelRename}
+                          className="h-8 px-2.5 text-xs font-medium rounded-md border border-slate-200 dark:border-[#2B303C] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                      {renameError && (
+                        <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
+                          {renameError}
+                        </p>
+                      )}
+                    </form>
+                  ) : (
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                          {preset.name}
+                        </h3>
+                        <p className="mt-0.5 text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums leading-relaxed">
+                          <span>
+                            {preset.projectName} · {preset.kit} · {formatTargetsCompact(preset.targets)} · {preset.componentIds.length} component{preset.componentIds.length === 1 ? '' : 's'} · v{preset.version}
+                          </span>
+                          {savedDate && (
+                            <span className="block text-[10px] text-slate-400 dark:text-slate-500">
+                              Saved {savedDate}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setExpandedId(isExpanded ? null : preset.id)}
+                        aria-expanded={isExpanded}
+                        aria-label={`Inspect JSON for ${preset.name}`}
+                        className="inline-flex items-center gap-0.5 text-[11px] font-mono text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white whitespace-nowrap shrink-0 pt-0.5"
+                      >
+                        {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                        <span>JSON</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Actions */}
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onRestorePreset(preset);
+                        onClose();
+                      }}
+                      className="inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium rounded-md bg-slate-900 text-white dark:bg-white dark:text-slate-950 hover:opacity-90 transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>Restore</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => startRename(preset)}
+                      aria-label={`Rename preset '${preset.name}'`}
+                      className="inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium rounded-md border border-slate-200 dark:border-[#2B303C] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <Pencil className="w-3 h-3" />
+                      <span>Rename</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyJson(preset)}
+                      className="inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium rounded-md border border-slate-200 dark:border-[#2B303C] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
+                    >
+                      {isCopied ? (
+                        <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3 h-3" />
+                      )}
+                      <span>{isCopied ? 'Copied' : 'Copy'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        triggerJsonDownload(
+                          `${slugifyPresetName(preset.name)}.runekit.json`,
+                          serializePresetJson(preset)
+                        )
+                      }
+                      aria-label={`Download JSON for '${preset.name}'`}
+                      className="inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium rounded-md border border-slate-200 dark:border-[#2B303C] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <Download className="w-3 h-3" />
+                      <span>.json</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(preset)}
+                      aria-label={`Delete preset '${preset.name}'`}
+                      className="ml-auto inline-flex items-center gap-1 h-7 px-2 text-xs font-medium rounded-md text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+
+                  {/* Expandable Raw JSON Inspection */}
+                  {isExpanded && (
+                    <pre className="p-3 rounded-lg border border-slate-200 dark:border-[#232730] bg-slate-50 dark:bg-[#0D0F13] text-[11px] font-mono text-slate-700 dark:text-slate-300 overflow-x-auto max-h-56 leading-relaxed">
+                      <code>{serializePresetJson(preset)}</code>
+                    </pre>
+                  )}
+                </article>
+              );
+            })
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

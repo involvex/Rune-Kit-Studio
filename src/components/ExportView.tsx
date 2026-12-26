@@ -1,13 +1,22 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import JSZip from 'jszip';
-import { Check, Copy, Download, FileCode2, FolderOpen, Globe, Monitor, Smartphone, Trash2, X } from 'lucide-react';
+import { Check, Copy, Download, FileCode2, FolderCog, FolderOpen, Globe, Monitor, Smartphone, Trash2, X } from 'lucide-react';
 import { getComponentById, RUNE_COMPONENTS } from '../data/components';
 import { CustomTokenState, KitPreset, PlatformTarget, ThemeMode } from '../types/rune';
-import { ExportPreset } from '../utils/exportPresets';
+import {
+  createExportPreset,
+  ExportPreset,
+  loadPresetsFromStorage,
+  mergeImportedPresets,
+  parsePresetJson,
+  renameExportPreset,
+  savePresetsToStorage,
+} from '../utils/exportPresets';
 import { generateExportBundle, sanitizeCrateName, summarizeArchive } from '../utils/rustGenerator';
 import { CargoDependencyBuilder } from './CargoDependencyBuilder';
 import { CodeBlock } from './CodeBlock';
 import { ExportPresetsPanel } from './ExportPresetsPanel';
+import { PresetManagerDrawer } from './PresetManagerDrawer';
 
 interface ExportViewProps {
   componentIds: string[];
@@ -44,6 +53,14 @@ export function ExportView({
   const [downloading, setDownloading] = useState(false);
   const [exportDone, setExportDone] = useState(false);
   const [copiedTree, setCopiedTree] = useState(false);
+  const [presets, setPresets] = useState<ExportPreset[]>(() => loadPresetsFromStorage());
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [lastDeleted, setLastDeleted] = useState<{ preset: ExportPreset; index: number } | null>(null);
+  const [restoreNotice, setRestoreNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    savePresetsToStorage(presets);
+  }, [presets]);
 
   const safeName = sanitizeCrateName(projectName);
 
@@ -75,6 +92,13 @@ export function ExportView({
     });
   };
 
+  const showRestoreNotice = (message: string) => {
+    setRestoreNotice(message);
+    window.setTimeout(() => {
+      setRestoreNotice((prev) => (prev === message ? null : prev));
+    }, 3600);
+  };
+
   const handleLoadPreset = (preset: ExportPreset) => {
     setProjectName(preset.projectName);
     setVersion(preset.version);
@@ -82,6 +106,81 @@ export function ExportView({
     setIncludeGalleryExample(preset.includeGalleryExample);
     onKitChange(preset.kit);
     onReplaceQueue(preset.componentIds);
+    showRestoreNotice(
+      `Restored "${preset.name}" (${preset.componentIds.length} component${preset.componentIds.length === 1 ? '' : 's'}, ${preset.kit}).`
+    );
+  };
+
+  const handleSavePreset = (name: string): { ok: true; preset: ExportPreset } | { ok: false; error: string } => {
+    const result = createExportPreset({
+      name,
+      projectName,
+      version,
+      kit,
+      targets,
+      componentIds,
+      includeGalleryExample,
+    });
+    if (!result.ok) return result;
+    setPresets((prev) => [result.value, ...prev]);
+    return { ok: true, preset: result.value };
+  };
+
+  const handleRenamePreset = (
+    id: string,
+    nextName: string
+  ): { ok: true } | { ok: false; error: string } => {
+    const result = renameExportPreset(presets, id, nextName);
+    if (!result.ok) return result;
+    setPresets(result.value);
+    return { ok: true };
+  };
+
+  const handleDeletePreset = (preset: ExportPreset) => {
+    setPresets((prev) => {
+      const idx = prev.findIndex((item) => item.id === preset.id);
+      if (idx !== -1) {
+        setLastDeleted({ preset, index: idx });
+      }
+      return prev.filter((item) => item.id !== preset.id);
+    });
+  };
+
+  const handleUndoDelete = () => {
+    if (!lastDeleted) return;
+    setPresets((prev) => {
+      if (prev.some((p) => p.id === lastDeleted.preset.id)) return prev;
+      const next = [...prev];
+      next.splice(Math.min(lastDeleted.index, next.length), 0, lastDeleted.preset);
+      return next;
+    });
+    setLastDeleted(null);
+  };
+
+  const handleImportFile = async (
+    file: File
+  ): Promise<{ ok: true; message: string } | { ok: false; error: string }> => {
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      return { ok: false, error: 'Could not read the selected JSON file.' };
+    }
+
+    const parsed = parsePresetJson(text);
+    if (!parsed.ok) return parsed;
+
+    setPresets((prev) => mergeImportedPresets(prev, parsed.value));
+    const primary = parsed.value[0];
+    handleLoadPreset(primary);
+
+    const count = parsed.value.length;
+    const message =
+      count === 1
+        ? `Imported and restored "${primary.name}" (${primary.componentIds.length} component${primary.componentIds.length === 1 ? '' : 's'}).`
+        : `Imported ${count} presets and restored "${primary.name}".`;
+    showRestoreNotice(message);
+    return { ok: true, message };
   };
 
   const handleDownloadZip = async () => {
@@ -145,23 +244,44 @@ export function ExportView({
         </div>
 
         <div className="flex flex-col sm:items-end gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={handleDownloadZip}
-            disabled={downloading}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold rounded-lg bg-[#D9480F] hover:bg-[#C2410C] text-white transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
-          >
-            {exportDone ? <Check className="w-4 h-4" /> : <Download className="w-4 h-4" />}
-            <span>
-              {downloading
-                ? 'Packaging archive...'
-                : exportDone
-                  ? `Packaged ${archiveSummary.fileCount} files`
-                  : `Download ${safeName}.zip`}
-            </span>
-          </button>
+          <div className="flex items-center gap-2 flex-wrap sm:justify-end">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#111318] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
+            >
+              <FolderCog className="w-4 h-4" />
+              <span>Manage Presets</span>
+              {presets.length > 0 && (
+                <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                  ({presets.length})
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadZip}
+              disabled={downloading}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold rounded-lg bg-[#D9480F] hover:bg-[#C2410C] text-white transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+            >
+              {exportDone ? <Check className="w-4 h-4" /> : <Download className="w-4 h-4" />}
+              <span>
+                {downloading
+                  ? 'Packaging archive...'
+                  : exportDone
+                    ? `Packaged ${archiveSummary.fileCount} files`
+                    : `Download ${safeName}.zip`}
+              </span>
+            </button>
+          </div>
           <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
-            {archiveSummary.fileCount} files · {archiveSummary.formattedSize} · {archiveSummary.platformTemplateCount} platform templates
+            {restoreNotice ? (
+              <span className="font-sans text-emerald-600 dark:text-emerald-400 font-medium">
+                {restoreNotice}
+              </span>
+            ) : (
+              `${archiveSummary.fileCount} files · ${archiveSummary.formattedSize} · ${archiveSummary.platformTemplateCount} platform templates`
+            )}
           </span>
         </div>
       </div>
@@ -340,7 +460,12 @@ export function ExportView({
           componentIds,
           includeGalleryExample,
         }}
+        presets={presets}
+        onSavePreset={handleSavePreset}
         onLoadPreset={handleLoadPreset}
+        onDeletePreset={handleDeletePreset}
+        onImportFile={handleImportFile}
+        onOpenDrawer={() => setDrawerOpen(true)}
       />
 
       {/* Cargo.toml Dependency Builder */}
@@ -405,6 +530,18 @@ export function ExportView({
           )}
         </div>
       </div>
+
+      <PresetManagerDrawer
+        open={drawerOpen}
+        presets={presets}
+        onClose={() => setDrawerOpen(false)}
+        onRestorePreset={handleLoadPreset}
+        onRenamePreset={handleRenamePreset}
+        onDeletePreset={handleDeletePreset}
+        onUndoDelete={handleUndoDelete}
+        canUndoDelete={Boolean(lastDeleted)}
+        onImportFile={handleImportFile}
+      />
     </div>
   );
 }

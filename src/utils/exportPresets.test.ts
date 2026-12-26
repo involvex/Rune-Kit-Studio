@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createExportPreset,
+  filterExportPresets,
+  mergeImportedPresets,
   parsePresetJson,
+  renameExportPreset,
   serializePresetJson,
   serializePresetLibraryJson,
   slugifyPresetName,
@@ -86,4 +89,62 @@ test('parsePresetJson reports clear errors for invalid syntax and bad fields', (
     parsePresetJson(JSON.stringify({ name: 'No Target', kit: 'opencode', targets: [], componentIds: [] })).ok,
     false
   );
+});
+
+test('renameExportPreset validates input and updates matching preset immutably', () => {
+  const first = createExportPreset({
+    name: 'Core Bundle',
+    projectName: 'core-app',
+    version: '0.1.0',
+    kit: 'opencode',
+    targets: ['desktop'],
+    componentIds: ['button'],
+    includeGalleryExample: true,
+  });
+  assert.equal(first.ok, true);
+  if (!first.ok) return;
+
+  const list = [first.value];
+  assert.equal(renameExportPreset(list, first.value.id, '   ').ok, false);
+  assert.equal(renameExportPreset(list, first.value.id, 'a'.repeat(65)).ok, false);
+  assert.equal(renameExportPreset(list, 'missing-id', 'Valid Name').ok, false);
+
+  const renamed = renameExportPreset(list, first.value.id, '  Renamed Core  ');
+  assert.equal(renamed.ok, true);
+  if (renamed.ok) {
+    assert.equal(renamed.value[0].name, 'Renamed Core');
+    assert.equal(list[0].name, 'Core Bundle');
+  }
+});
+
+test('mergeImportedPresets replaces matching ids and prepends new presets', () => {
+  const p1 = {
+    id: 'preset-1',
+    schemaVersion: 1 as const,
+    name: 'Old Name',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    projectName: 'app-one',
+    version: '0.1.0',
+    kit: 'neutral' as const,
+    targets: ['desktop' as const],
+    componentIds: ['button'],
+    includeGalleryExample: true,
+  };
+  const p2 = { ...p1, id: 'preset-2', name: 'Existing Two', projectName: 'app-two' };
+  const p1Updated = { ...p1, name: 'Updated One', kit: 'palette' as const };
+  const p3 = { ...p1, id: 'preset-3', name: 'Imported Three', projectName: 'mobile-kit', targets: ['android' as const] };
+
+  const merged = mergeImportedPresets([p1, p2], [p3, p1Updated]);
+  assert.deepEqual(
+    merged.map((p) => p.id),
+    ['preset-3', 'preset-1', 'preset-2']
+  );
+  assert.equal(merged[1].name, 'Updated One');
+  assert.equal(merged[1].kit, 'palette');
+
+  assert.deepEqual(
+    filterExportPresets(merged, 'android mobile').map((p) => p.id),
+    ['preset-3']
+  );
+  assert.equal(filterExportPresets(merged, '   ').length, 3);
 });

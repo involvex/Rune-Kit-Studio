@@ -1,13 +1,9 @@
-import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from 'react';
-import { BookmarkPlus, Check, Copy, Download, RotateCcw, Trash2, Upload } from 'lucide-react';
+import { type ChangeEvent, type DragEvent, type FormEvent, useRef, useState } from 'react';
+import { BookmarkPlus, Check, Copy, Download, FolderCog, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { PlatformTarget } from '../types/rune';
 import {
-  createExportPreset,
   CreatePresetInput,
   ExportPreset,
-  loadPresetsFromStorage,
-  parsePresetJson,
-  savePresetsToStorage,
   serializePresetJson,
   serializePresetLibraryJson,
   slugifyPresetName,
@@ -15,7 +11,12 @@ import {
 
 interface ExportPresetsPanelProps {
   currentConfig: Omit<CreatePresetInput, 'name'>;
+  presets: ExportPreset[];
+  onSavePreset: (name: string) => { ok: true; preset: ExportPreset } | { ok: false; error: string };
   onLoadPreset: (preset: ExportPreset) => void;
+  onDeletePreset: (preset: ExportPreset) => void;
+  onImportFile: (file: File) => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
+  onOpenDrawer: () => void;
 }
 
 type FeedbackState = { type: 'error' | 'success'; message: string } | null;
@@ -55,38 +56,38 @@ async function copyTextToClipboard(text: string): Promise<void> {
   }
 }
 
-export function ExportPresetsPanel({ currentConfig, onLoadPreset }: ExportPresetsPanelProps) {
-  const [presets, setPresets] = useState<ExportPreset[]>(() => loadPresetsFromStorage());
+export function ExportPresetsPanel({
+  currentConfig,
+  presets,
+  onSavePreset,
+  onLoadPreset,
+  onDeletePreset,
+  onImportFile,
+  onOpenDrawer,
+}: ExportPresetsPanelProps) {
   const [presetName, setPresetName] = useState('');
   const [feedback, setFeedback] = useState<FeedbackState>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [loadedId, setLoadedId] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    savePresetsToStorage(presets);
-  }, [presets]);
 
   const showSuccess = (message: string) => {
     setFeedback({ type: 'success', message });
     window.setTimeout(() => {
       setFeedback((prev) => (prev?.type === 'success' && prev.message === message ? null : prev));
-    }, 2800);
+    }, 3200);
   };
 
   const handleSavePreset = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const result = createExportPreset({
-      name: presetName,
-      ...currentConfig,
-    });
+    const result = onSavePreset(presetName);
     if (!result.ok) {
       setFeedback({ type: 'error', message: result.error });
       return;
     }
-    setPresets((prev) => [result.value, ...prev]);
     setPresetName('');
-    showSuccess(`Saved preset "${result.value.name}".`);
+    showSuccess(`Saved preset "${result.preset.name}".`);
   };
 
   const handleLoad = (preset: ExportPreset) => {
@@ -117,46 +118,57 @@ export function ExportPresetsPanel({ currentConfig, onLoadPreset }: ExportPreset
     showSuccess(`Exported ${presets.length} preset${presets.length === 1 ? '' : 's'} to runekit-presets.json.`);
   };
 
-  const handleDelete = (id: string, name: string) => {
-    setPresets((prev) => prev.filter((item) => item.id !== id));
-    showSuccess(`Deleted preset "${name}".`);
+  const handleDelete = (preset: ExportPreset) => {
+    onDeletePreset(preset);
+    showSuccess(`Deleted preset "${preset.name}".`);
   };
 
-  const handleImportClick = () => {
-    fileInputRef.current?.click();
+  const handleIncomingFile = async (file: File) => {
+    const result = await onImportFile(file);
+    if (!result.ok) {
+      setFeedback({ type: 'error', message: result.error });
+      return;
+    }
+    showSuccess(result.message);
   };
 
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
+    await handleIncomingFile(file);
+  };
 
-    let text: string;
-    try {
-      text = await file.text();
-    } catch {
-      setFeedback({ type: 'error', message: 'Could not read the selected JSON file.' });
-      return;
+  const handleDragOver = (e: DragEvent<HTMLElement>) => {
+    e.preventDefault();
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: DragEvent<HTMLElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+      setIsDragging(false);
     }
+  };
 
-    const parsed = parsePresetJson(text);
-    if (!parsed.ok) {
-      setFeedback({ type: 'error', message: parsed.error });
-      return;
-    }
-
-    setPresets((prev) => {
-      const incomingIds = new Set(parsed.value.map((p) => p.id));
-      return [...parsed.value, ...prev.filter((p) => !incomingIds.has(p.id))];
-    });
-    const count = parsed.value.length;
-    showSuccess(`Imported ${count} preset${count === 1 ? '' : 's'} from ${file.name}.`);
+  const handleDrop = async (e: DragEvent<HTMLElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (!file) return;
+    await handleIncomingFile(file);
   };
 
   return (
     <section
       aria-labelledby="export-presets-title"
-      className="rounded-xl border border-slate-200 dark:border-[#232730] bg-white dark:bg-[#111318] overflow-hidden"
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      className={`rounded-xl border bg-white dark:bg-[#111318] overflow-hidden transition-colors ${
+        isDragging
+          ? 'border-[#D9480F] dark:border-[#FB923C]'
+          : 'border-slate-200 dark:border-[#232730]'
+      }`}
     >
       {/* Header */}
       <div className="px-5 py-4 border-b border-slate-200 dark:border-[#232730] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -173,26 +185,34 @@ export function ExportPresetsPanel({ currentConfig, onLoadPreset }: ExportPreset
             </span>
           </div>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            Save your current crate, kit, platforms, and queued components as reusable <code className="font-mono text-slate-700 dark:text-slate-300">.json</code> presets.
+            Save reusable bundles or import a <code className="font-mono text-slate-700 dark:text-slate-300">.json</code> preset file to instantly restore your workspace.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 flex-wrap sm:flex-nowrap">
           <input
             ref={fileInputRef}
             type="file"
             accept=".json,application/json"
             onChange={handleFileChange}
             className="hidden"
-            aria-label="Import preset JSON file"
+            aria-label="Import preset JSON file to restore workspace"
           />
           <button
             type="button"
-            onClick={handleImportClick}
+            onClick={() => fileInputRef.current?.click()}
             className="inline-flex items-center justify-center gap-1.5 h-8 px-3 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#2B303C] bg-slate-50 dark:bg-[#171A21] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
           >
             <Upload className="w-3.5 h-3.5" />
-            <span>Import .json</span>
+            <span>Import &amp; Restore</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenDrawer}
+            className="inline-flex items-center justify-center gap-1.5 h-8 px-3 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#2B303C] bg-slate-50 dark:bg-[#171A21] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
+          >
+            <FolderCog className="w-3.5 h-3.5" />
+            <span>Manage</span>
           </button>
           {presets.length > 0 && (
             <button
@@ -259,12 +279,18 @@ export function ExportPresetsPanel({ currentConfig, onLoadPreset }: ExportPreset
             </span>
           )}
         </div>
+
+        {isDragging && (
+          <div className="px-3 py-2 rounded-lg border border-dashed border-[#D9480F] dark:border-[#FB923C] bg-[#D9480F]/5 dark:bg-[#FB923C]/10 text-xs font-medium text-[#C2410C] dark:text-[#FDBA74] text-center">
+            Drop a .json preset file to import and restore workspace
+          </div>
+        )}
       </form>
 
       {/* Presets List */}
       {presets.length === 0 ? (
         <div className="px-5 py-7 text-center text-xs text-slate-500 dark:text-slate-400">
-          No saved presets yet. Save your current export configuration or import a <code className="font-mono text-slate-700 dark:text-slate-300">.json</code> preset file to reload bundles with one click.
+          No saved presets yet. Save your current export configuration, or drop / import a <code className="font-mono text-slate-700 dark:text-slate-300">.json</code> preset file to restore your workspace immediately.
         </div>
       ) : (
         <ul className="divide-y divide-slate-200 dark:divide-[#232730]">
@@ -320,7 +346,7 @@ export function ExportPresetsPanel({ currentConfig, onLoadPreset }: ExportPreset
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleDelete(preset.id, preset.name)}
+                    onClick={() => handleDelete(preset)}
                     aria-label={`Delete preset '${preset.name}'`}
                     title={`Delete preset '${preset.name}'`}
                     className="w-8 h-8 inline-flex items-center justify-center rounded-md text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors shrink-0"
