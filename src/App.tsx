@@ -1,0 +1,320 @@
+import { useEffect, useState } from 'react';
+import { Menu, Moon, Package, Sun } from 'lucide-react';
+import { ComponentDetail } from './components/ComponentDetail';
+import { ExportView } from './components/ExportView';
+import { OverviewGrid } from './components/OverviewGrid';
+import { Sidebar } from './components/Sidebar';
+import { TemplatesView } from './components/TemplatesView';
+import { TokensView } from './components/TokensView';
+import { getComponentById, RUNE_COMPONENTS } from './data/components';
+import { DEFAULT_CUSTOM_TOKENS } from './data/tokens';
+import {
+  CustomTokenState,
+  KitPreset,
+  NavSection,
+  PlatformTarget,
+  ThemeMode,
+} from './types/rune';
+
+const STORAGE_THEME_KEY = 'runekit-theme';
+const STORAGE_QUEUE_KEY = 'runekit-export-queue';
+const STORAGE_KIT_KEY = 'runekit-kit';
+const STORAGE_TOKENS_KEY = 'runekit-tokens';
+
+function loadInitialTheme(): ThemeMode {
+  if (typeof window === 'undefined') return 'light';
+  try {
+    const saved = window.localStorage.getItem(STORAGE_THEME_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+    if (document.documentElement.classList.contains('dark')) return 'dark';
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+function loadInitialQueue(): string[] {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_QUEUE_KEY);
+    if (!raw) return ['button', 'card', 'text-input', 'dialog'];
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed.filter((id): id is string => typeof id === 'string');
+  } catch {
+    // ignore storage errors
+  }
+  return ['button', 'card', 'text-input', 'dialog'];
+}
+
+function loadInitialKit(): KitPreset {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KIT_KEY);
+    if (raw === 'neutral' || raw === 'opencode' || raw === 'palette') return raw;
+  } catch {
+    // ignore
+  }
+  return 'opencode';
+}
+
+function loadInitialTokens(): CustomTokenState {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_TOKENS_KEY);
+    if (raw) return { ...DEFAULT_CUSTOM_TOKENS, ...JSON.parse(raw) };
+  } catch {
+    // ignore
+  }
+  return DEFAULT_CUSTOM_TOKENS;
+}
+
+export default function App() {
+  const [section, setSection] = useState<NavSection>('components');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [theme, setTheme] = useState<ThemeMode>(loadInitialTheme);
+  const [kit, setKit] = useState<KitPreset>(loadInitialKit);
+  const [platform, setPlatform] = useState<PlatformTarget>('desktop');
+  const [exportTargets, setExportTargets] = useState<PlatformTarget[]>(['desktop', 'android', 'web']);
+  const [exportQueue, setExportQueue] = useState<string[]>(loadInitialQueue);
+  const [tokens, setTokens] = useState<CustomTokenState>(loadInitialTokens);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Sync theme class on <html> for Tailwind v4 @custom-variant dark
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      window.localStorage.setItem(STORAGE_THEME_KEY, theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_QUEUE_KEY, JSON.stringify(exportQueue));
+    } catch {
+      // ignore
+    }
+  }, [exportQueue]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KIT_KEY, kit);
+    } catch {
+      // ignore
+    }
+  }, [kit]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_TOKENS_KEY, JSON.stringify(tokens));
+    } catch {
+      // ignore
+    }
+  }, [tokens]);
+
+  const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+
+  const toggleExportComponent = (id: string) => {
+    setExportQueue((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+  };
+
+  const handleLoadTemplate = (componentIds: string[], templateKit: KitPreset, platforms: PlatformTarget[]) => {
+    setExportQueue(Array.from(new Set(componentIds)));
+    setKit(templateKit);
+    setExportTargets(platforms);
+    setSection('export');
+  };
+
+  const handleSelectComponent = (id: string | null) => {
+    setSelectedId(id);
+    setSection('components');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const selectedDoc = selectedId ? getComponentById(selectedId) : undefined;
+
+  const navLinks: { id: NavSection; label: string }[] = [
+    { id: 'components', label: 'Components' },
+    { id: 'templates', label: 'Templates' },
+    { id: 'tokens', label: 'Tokens' },
+    { id: 'export', label: 'Export' },
+  ];
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#F6F7F9] dark:bg-[#0B0D10] text-[#0F172A] dark:text-[#F1F5F9] transition-colors">
+      {/* Clean 3-zone Top Bar Contract */}
+      <header className="sticky top-0 z-40 h-14 flex items-center justify-between gap-4 sm:gap-8 px-4 sm:px-6 border-b border-slate-200 dark:border-[#232730] bg-white/95 dark:bg-[#0F1115]/95 backdrop-blur-sm">
+        {/* Zone 1: Single-line Brand wordmark */}
+        <div className="flex items-center gap-2 shrink-0">
+          {section === 'components' && (
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open component list"
+              className="lg:hidden p-1.5 -ml-1 rounded-md text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setSection('components');
+              setSelectedId(null);
+            }}
+            className="font-display text-lg font-semibold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0"
+          >
+            RuneKit Studio
+          </button>
+        </div>
+
+        {/* Zone 2: Concise single-line navigation links */}
+        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-7 text-[13px] font-medium">
+          {navLinks.map((link) => {
+            const active = section === link.id;
+            return (
+              <button
+                key={link.id}
+                type="button"
+                onClick={() => setSection(link.id)}
+                className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                  active
+                    ? 'border-[#D9480F] dark:border-[#FB923C] text-slate-900 dark:text-white'
+                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {link.label}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Zone 3: Theme toggle & Primary Export action */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-[#2B303C] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors shrink-0"
+          >
+            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSection('export')}
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold rounded-lg bg-[#D9480F] hover:bg-[#C2410C] text-white transition-colors whitespace-nowrap shrink-0"
+          >
+            <Package className="w-3.5 h-3.5" />
+            <span>Export</span>
+            {exportQueue.length > 0 && (
+              <span className="font-mono text-[11px] tabular-nums opacity-90">
+                ({exportQueue.length})
+              </span>
+            )}
+          </button>
+        </div>
+      </header>
+
+      {/* Mobile secondary nav strip (single compact row) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="md:hidden flex items-center gap-1 px-3 py-1.5 border-b border-slate-200 dark:border-[#232730] bg-white dark:bg-[#0F1115] overflow-x-auto"
+      >
+        {navLinks.map((link) => {
+          const active = section === link.id;
+          return (
+            <button
+              key={link.id}
+              type="button"
+              onClick={() => setSection(link.id)}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 ${
+                active
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
+                  : 'text-slate-600 dark:text-slate-400'
+              }`}
+            >
+              {link.label}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Main Content Workspace */}
+      <div className="flex-1 flex min-w-0">
+        {section === 'components' && (
+          <Sidebar
+            selectedId={selectedId}
+            search={search}
+            onSearchChange={setSearch}
+            onSelectComponent={handleSelectComponent}
+            exportQueue={exportQueue}
+            mobileOpen={mobileMenuOpen}
+            onCloseMobile={() => setMobileMenuOpen(false)}
+          />
+        )}
+
+        <main className="flex-1 min-w-0">
+          {section === 'components' && !selectedDoc && (
+            <OverviewGrid
+              search={search}
+              kit={kit}
+              theme={theme}
+              accentHex={tokens.accentHex}
+              exportQueue={exportQueue}
+              onKitChange={setKit}
+              onSelectComponent={handleSelectComponent}
+              onToggleExport={toggleExportComponent}
+            />
+          )}
+
+          {section === 'components' && selectedDoc && (
+            <ComponentDetail
+              component={selectedDoc}
+              kit={kit}
+              theme={theme}
+              platform={platform}
+              accentHex={tokens.accentHex}
+              isQueued={exportQueue.includes(selectedDoc.id)}
+              onKitChange={setKit}
+              onPlatformChange={setPlatform}
+              onToggleExport={toggleExportComponent}
+              onBackToAll={() => handleSelectComponent(null)}
+            />
+          )}
+
+          {section === 'templates' && (
+            <TemplatesView onLoadTemplate={handleLoadTemplate} />
+          )}
+
+          {section === 'tokens' && (
+            <TokensView
+              tokens={tokens}
+              theme={theme}
+              onChange={setTokens}
+              onApplyKit={setKit}
+            />
+          )}
+
+          {section === 'export' && (
+            <ExportView
+              componentIds={exportQueue}
+              kit={kit}
+              theme={theme}
+              tokens={tokens}
+              initialTargets={exportTargets}
+              onRemoveComponent={(id) => setExportQueue((prev) => prev.filter((item) => item !== id))}
+              onAddAllComponents={() => setExportQueue(RUNE_COMPONENTS.map((c) => c.id))}
+              onClearQueue={() => setExportQueue([])}
+              onKitChange={setKit}
+            />
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
