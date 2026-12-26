@@ -2,7 +2,13 @@ export type PlatformTarget = "desktop" | "android" | "web";
 export type KitPreset = "neutral" | "opencode" | "palette";
 export type ThemeMode = "light" | "dark";
 export type NavSection =
-  "components" | "playground" | "testing" | "templates" | "tokens" | "export";
+  | "components"
+  | "playground"
+  | "testing"
+  | "templates"
+  | "tokens"
+  | "export"
+  | "graph";
 
 export type ComponentCategory =
   | "Actions & Display"

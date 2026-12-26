@@ -9,6 +9,7 @@ import { Sidebar } from "./components/Sidebar";
 import { TemplatesView } from "./components/TemplatesView";
 import { TestingView } from "./components/TestingView";
 import { ThemeCompareModal } from "./components/ThemeCompareModal";
+import { DependencyGraphView } from "./components/DependencyGraphView";
 import { TokensView } from "./components/TokensView";
 import { getComponentById, RUNE_COMPONENTS } from "./data/components";
 import { DEFAULT_CUSTOM_TOKENS } from "./data/tokens";
@@ -266,6 +267,7 @@ export default function App() {
     { id: "testing", label: "Testing" },
     { id: "templates", label: "Templates" },
     { id: "tokens", label: "Theme" },
+    { id: "graph", label: "Graph" },
     { id: "export", label: "Export" },
   ];
 
@@ -478,6 +480,13 @@ export default function App() {
               theme={theme}
               onChange={setTokens}
               onApplyKit={setKit}
+            />
+          )}
+
+          {section === "graph" && (
+            <DependencyGraphView
+              onSelectComponent={handleSelectComponent}
+              onOpenPlayground={handleOpenPlayground}
             />
           )}
 
