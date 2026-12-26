@@ -1,5 +1,7 @@
 import { type ChangeEvent, type DragEvent, type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import JSZip from 'jszip';
 import {
+  Archive,
   Check,
   ChevronDown,
   ChevronRight,
@@ -12,18 +14,22 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { PlatformTarget } from '../types/rune';
+import { CustomTokenState, PlatformTarget, ThemeMode } from '../types/rune';
 import {
   ExportPreset,
   filterExportPresets,
+  getBatchZipFilename,
   serializePresetJson,
   serializePresetLibraryJson,
   slugifyPresetName,
 } from '../utils/exportPresets';
+import { generateExportBundle } from '../utils/rustGenerator';
 
 interface PresetManagerDrawerProps {
   open: boolean;
   presets: ExportPreset[];
+  theme: ThemeMode;
+  tokens: CustomTokenState;
   onClose: () => void;
   onRestorePreset: (preset: ExportPreset) => void;
   onRenamePreset: (id: string, nextName: string) => { ok: true } | { ok: false; error: string };
@@ -77,6 +83,8 @@ async function copyText(text: string): Promise<void> {
 export function PresetManagerDrawer({
   open,
   presets,
+  theme,
+  tokens,
   onClose,
   onRestorePreset,
   onRenamePreset,
@@ -91,6 +99,8 @@ export function PresetManagerDrawer({
   const [renameError, setRenameError] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [batchProgress, setBatchProgress] = useState<{ current: number; total: number } | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'error' | 'success'; message: string; allowUndo?: boolean } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -98,6 +108,22 @@ export function PresetManagerDrawer({
   const renameInputRef = useRef<HTMLInputElement>(null);
 
   const filteredPresets = useMemo(() => filterExportPresets(presets, search), [presets, search]);
+  const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const allFilteredSelected =
+    filteredPresets.length > 0 && filteredPresets.every((p) => selectedIdSet.has(p.id));
+  const selectedPresets = useMemo(
+    () => presets.filter((p) => selectedIdSet.has(p.id)),
+    [presets, selectedIdSet]
+  );
+
+  // Prune selection if presets are deleted
+  useEffect(() => {
+    const validIds = new Set(presets.map((p) => p.id));
+    setSelectedIds((prev) => {
+      const next = prev.filter((id) => validIds.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [presets]);
 
   useEffect(() => {
     if (!open) {
@@ -212,6 +238,83 @@ export function PresetManagerDrawer({
     }
   };
 
+  const toggleSelectPreset = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectAllFiltered = () => {
+    if (allFilteredSelected) {
+      const filteredSet = new Set(filteredPresets.map((p) => p.id));
+      setSelectedIds((prev) => prev.filter((id) => !filteredSet.has(id)));
+    } else {
+      const next = new Set(selectedIds);
+      for (const preset of filteredPresets) next.add(preset.id);
+      setSelectedIds(Array.from(next));
+    }
+  };
+
+  const handleBatchExportZips = async () => {
+    if (selectedPresets.length === 0 || batchProgress) return;
+    const usedFilenames = new Set<string>();
+    const total = selectedPresets.length;
+    setBatchProgress({ current: 0, total });
+    setFeedback(null);
+
+    try {
+      for (let i = 0; i < selectedPresets.length; i += 1) {
+        const preset = selectedPresets[i];
+        setBatchProgress({ current: i + 1, total });
+
+        const files = generateExportBundle({
+          projectName: preset.projectName,
+          version: preset.version,
+          kit: preset.kit,
+          theme,
+          targets: preset.targets,
+          componentIds: preset.componentIds,
+          includeGalleryExample: preset.includeGalleryExample,
+          customTokens: tokens,
+        });
+
+        const zip = new JSZip();
+        const root = zip.folder(preset.projectName) || zip;
+        for (const file of files) {
+          root.file(file.path, file.content);
+        }
+
+        const blob = await zip.generateAsync({
+          type: 'blob',
+          compression: 'DEFLATE',
+          compressionOptions: { level: 6 },
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = getBatchZipFilename(preset, usedFilenames);
+        a.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        if (i < selectedPresets.length - 1) {
+          await new Promise((resolve) => window.setTimeout(resolve, 120));
+        }
+      }
+
+      setFeedback({
+        type: 'success',
+        message: `Downloaded ${total} separate zip bundle${total === 1 ? '' : 's'}.`,
+      });
+    } catch {
+      setFeedback({
+        type: 'error',
+        message: 'Could not generate all zip bundles. Please try again.',
+      });
+    } finally {
+      setBatchProgress(null);
+    }
+  };
+
   const handleDrop = async (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(false);
@@ -319,6 +422,39 @@ export function PresetManagerDrawer({
             </button>
           </div>
 
+          {presets.length > 0 && (
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none whitespace-nowrap">
+                <input
+                  type="checkbox"
+                  checked={allFilteredSelected}
+                  onChange={toggleSelectAllFiltered}
+                  aria-label={allFilteredSelected ? 'Deselect all visible presets' : 'Select all visible presets'}
+                  className="w-3.5 h-3.5 accent-[#D9480F] rounded"
+                />
+                <span>
+                  {selectedPresets.length > 0
+                    ? `${selectedPresets.length} selected`
+                    : 'Select all'}
+                </span>
+              </label>
+
+              <button
+                type="button"
+                onClick={handleBatchExportZips}
+                disabled={selectedPresets.length === 0 || Boolean(batchProgress)}
+                className="inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium rounded-md border border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#171A21] text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 disabled:opacity-45 disabled:pointer-events-none"
+              >
+                <Archive className="w-3.5 h-3.5" />
+                <span>
+                  {batchProgress
+                    ? `Exporting ${batchProgress.current}/${batchProgress.total}...`
+                    : `Export Zips${selectedPresets.length > 0 ? ` (${selectedPresets.length})` : ''}`}
+                </span>
+              </button>
+            </div>
+          )}
+
           {isDragging && (
             <div className="px-3 py-2 rounded-lg border border-dashed border-[#D9480F] dark:border-[#FB923C] bg-[#D9480F]/5 dark:bg-[#FB923C]/10 text-xs font-medium text-[#C2410C] dark:text-[#FDBA74] text-center">
               Drop a .json preset file to import and restore workspace
@@ -424,20 +560,29 @@ export function PresetManagerDrawer({
                     </form>
                   ) : (
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <h3 className="text-sm font-semibold text-slate-900 dark:text-white truncate">
-                          {preset.name}
-                        </h3>
-                        <p className="mt-0.5 text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums leading-relaxed">
-                          <span>
-                            {preset.projectName} · {preset.kit} · {formatTargetsCompact(preset.targets)} · {preset.componentIds.length} component{preset.componentIds.length === 1 ? '' : 's'} · v{preset.version}
-                          </span>
-                          {savedDate && (
-                            <span className="block text-[10px] text-slate-400 dark:text-slate-500">
-                              Saved {savedDate}
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <input
+                          type="checkbox"
+                          checked={selectedIdSet.has(preset.id)}
+                          onChange={() => toggleSelectPreset(preset.id)}
+                          aria-label={`Select preset '${preset.name}' for batch export`}
+                          className="mt-1 w-3.5 h-3.5 accent-[#D9480F] shrink-0 cursor-pointer"
+                        />
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                            {preset.name}
+                          </h3>
+                          <p className="mt-0.5 text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums leading-relaxed">
+                            <span>
+                              {preset.projectName} · {preset.kit} · {formatTargetsCompact(preset.targets)} · {preset.componentIds.length} component{preset.componentIds.length === 1 ? '' : 's'} · v{preset.version}
                             </span>
-                          )}
-                        </p>
+                            {savedDate && (
+                              <span className="block text-[10px] text-slate-400 dark:text-slate-500">
+                                Saved {savedDate}
+                              </span>
+                            )}
+                          </p>
+                        </div>
                       </div>
                       <button
                         type="button"

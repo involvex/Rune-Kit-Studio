@@ -20,6 +20,7 @@ import {
   PlatformTarget,
   ThemeMode,
 } from './types/rune';
+import { parseShareQueryString, ShareableExportConfig } from './utils/shareUrl';
 
 const STORAGE_THEME_KEY = 'runekit-theme';
 const STORAGE_QUEUE_KEY = 'runekit-export-queue';
@@ -70,8 +71,18 @@ function loadInitialTokens(): CustomTokenState {
   return DEFAULT_CUSTOM_TOKENS;
 }
 
+function loadInitialShareConfig(): Partial<ShareableExportConfig> | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return parseShareQueryString(window.location.search);
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
-  const [section, setSection] = useState<NavSection>('components');
+  const [sharedConfig] = useState<Partial<ShareableExportConfig> | null>(loadInitialShareConfig);
+  const [section, setSection] = useState<NavSection>(() => (sharedConfig ? 'export' : 'components'));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<ComponentCategory | 'All'>('All');
@@ -81,10 +92,14 @@ export default function App() {
     code: null,
   });
   const [theme, setTheme] = useState<ThemeMode>(loadInitialTheme);
-  const [kit, setKit] = useState<KitPreset>(loadInitialKit);
+  const [kit, setKit] = useState<KitPreset>(() => sharedConfig?.kit ?? loadInitialKit());
   const [platform, setPlatform] = useState<PlatformTarget>('desktop');
-  const [exportTargets, setExportTargets] = useState<PlatformTarget[]>(['desktop', 'android', 'web']);
-  const [exportQueue, setExportQueue] = useState<string[]>(loadInitialQueue);
+  const [exportTargets, setExportTargets] = useState<PlatformTarget[]>(
+    () => sharedConfig?.targets ?? ['desktop', 'android', 'web']
+  );
+  const [exportQueue, setExportQueue] = useState<string[]>(
+    () => sharedConfig?.componentIds ?? loadInitialQueue()
+  );
   const [tokens, setTokens] = useState<CustomTokenState>(loadInitialTokens);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -428,6 +443,9 @@ export default function App() {
               theme={theme}
               tokens={tokens}
               initialTargets={exportTargets}
+              initialProjectName={sharedConfig?.projectName}
+              initialVersion={sharedConfig?.version}
+              initialIncludeGallery={sharedConfig?.includeGalleryExample}
               onRemoveComponent={(id) => setExportQueue((prev) => prev.filter((item) => item !== id))}
               onAddAllComponents={() => setExportQueue(RUNE_COMPONENTS.map((c) => c.id))}
               onClearQueue={() => setExportQueue([])}

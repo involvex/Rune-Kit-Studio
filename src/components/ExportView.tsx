@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import JSZip from 'jszip';
-import { Check, Copy, Download, FileCode2, FolderCog, FolderOpen, Globe, Monitor, Smartphone, Trash2, X } from 'lucide-react';
+import { Check, Copy, Download, FileCode2, FolderCog, FolderOpen, Globe, Link2, Monitor, Smartphone, Trash2, X } from 'lucide-react';
 import { getComponentById, RUNE_COMPONENTS } from '../data/components';
 import { CustomTokenState, KitPreset, PlatformTarget, ThemeMode } from '../types/rune';
 import {
@@ -13,6 +13,7 @@ import {
   savePresetsToStorage,
 } from '../utils/exportPresets';
 import { generateExportBundle, sanitizeCrateName, summarizeArchive } from '../utils/rustGenerator';
+import { buildShareQueryString, buildShareUrl } from '../utils/shareUrl';
 import { CargoDependencyBuilder } from './CargoDependencyBuilder';
 import { CodeBlock } from './CodeBlock';
 import { ExportPresetsPanel } from './ExportPresetsPanel';
@@ -24,6 +25,9 @@ interface ExportViewProps {
   theme: ThemeMode;
   tokens: CustomTokenState;
   initialTargets: PlatformTarget[];
+  initialProjectName?: string;
+  initialVersion?: string;
+  initialIncludeGallery?: boolean;
   onRemoveComponent: (id: string) => void;
   onAddAllComponents: () => void;
   onClearQueue: () => void;
@@ -37,22 +41,27 @@ export function ExportView({
   theme,
   tokens,
   initialTargets,
+  initialProjectName,
+  initialVersion,
+  initialIncludeGallery,
   onRemoveComponent,
   onAddAllComponents,
   onClearQueue,
   onReplaceQueue,
   onKitChange,
 }: ExportViewProps) {
-  const [projectName, setProjectName] = useState('my-rune-app');
-  const [version, setVersion] = useState('0.1.0');
+  const [projectName, setProjectName] = useState(initialProjectName || 'my-rune-app');
+  const [version, setVersion] = useState(initialVersion || '0.1.0');
   const [targets, setTargets] = useState<PlatformTarget[]>(
     initialTargets.length > 0 ? initialTargets : ['desktop', 'android', 'web']
   );
-  const [includeGalleryExample, setIncludeGalleryExample] = useState(true);
+  const [includeGalleryExample, setIncludeGalleryExample] = useState(initialIncludeGallery ?? true);
   const [activeFilePath, setActiveFilePath] = useState<string>('Cargo.toml');
   const [downloading, setDownloading] = useState(false);
   const [exportDone, setExportDone] = useState(false);
   const [copiedTree, setCopiedTree] = useState(false);
+  const [copiedShareUrl, setCopiedShareUrl] = useState(false);
+  const [syncedShareUrl, setSyncedShareUrl] = useState(false);
   const [presets, setPresets] = useState<ExportPreset[]>(() => loadPresetsFromStorage());
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [lastDeleted, setLastDeleted] = useState<{ preset: ExportPreset; index: number } | null>(null);
@@ -63,6 +72,24 @@ export function ExportView({
   }, [presets]);
 
   const safeName = sanitizeCrateName(projectName);
+
+  const shareConfig = useMemo(
+    () => ({
+      projectName,
+      version,
+      kit,
+      targets,
+      componentIds,
+      includeGalleryExample,
+    }),
+    [projectName, version, kit, targets, componentIds, includeGalleryExample]
+  );
+
+  const shareQueryString = useMemo(() => buildShareQueryString(shareConfig), [shareConfig]);
+  const shareUrl = useMemo(() => {
+    const base = typeof window !== 'undefined' ? window.location.href : 'http://localhost:3000/';
+    return buildShareUrl(base, shareConfig);
+  }, [shareConfig]);
 
   const files = useMemo(
     () =>
@@ -225,6 +252,34 @@ export function ExportView({
     }
     setCopiedTree(true);
     window.setTimeout(() => setCopiedTree(false), 1800);
+  };
+
+  const handleCopyShareUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = shareUrl;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand('copy');
+      document.body.removeChild(area);
+    }
+    setCopiedShareUrl(true);
+    window.setTimeout(() => setCopiedShareUrl(false), 1800);
+  };
+
+  const handleSyncAddressBar = () => {
+    try {
+      window.history.replaceState(null, '', shareQueryString);
+      setSyncedShareUrl(true);
+      showRestoreNotice('Updated address bar with current shareable export URL.');
+      window.setTimeout(() => setSyncedShareUrl(false), 1800);
+    } catch {
+      // ignore history errors in restricted sandboxes
+    }
   };
 
   return (
@@ -450,16 +505,71 @@ export function ExportView({
         </div>
       </div>
 
+      {/* Shareable Export URL */}
+      <section
+        aria-labelledby="share-export-url-title"
+        className="rounded-xl border border-slate-200 dark:border-[#232730] bg-white dark:bg-[#111318] p-4 sm:p-5 space-y-3"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2
+              id="share-export-url-title"
+              className="font-display text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-1.5"
+            >
+              <Link2 className="w-4 h-4 text-[#D9480F] dark:text-[#FB923C]" />
+              <span>Shareable Export URL</span>
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              Generate a link encoding your queued components, kit preset, and target platforms so anyone opening it restores this setup.
+            </p>
+          </div>
+          <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap shrink-0">
+            {kit} · {targets.map((t) => t[0].toUpperCase()).join('/')} · {componentIds.length} component{componentIds.length === 1 ? '' : 's'}
+          </span>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <input
+            id="share-export-url-input"
+            type="text"
+            readOnly
+            value={shareUrl}
+            aria-label="Shareable export URL"
+            onFocus={(e) => e.currentTarget.select()}
+            className="flex-1 min-w-0 h-9 px-3 font-mono text-[12px] rounded-lg border border-slate-200 dark:border-[#2B303C] bg-slate-50 dark:bg-[#171A21] text-slate-700 dark:text-slate-200 outline-none focus:border-[#D9480F]"
+          />
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleSyncAddressBar}
+              className={`inline-flex items-center justify-center gap-1.5 h-9 px-3 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
+                syncedShareUrl
+                  ? 'border-emerald-500/50 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
+                  : 'border-slate-200 dark:border-[#2B303C] bg-slate-50 dark:bg-[#171A21] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10'
+              }`}
+            >
+              {syncedShareUrl ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
+              <span>{syncedShareUrl ? 'URL Synced' : 'Sync URL'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyShareUrl}
+              className={`inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                copiedShareUrl
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 hover:opacity-90'
+              }`}
+            >
+              {copiedShareUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedShareUrl ? 'Copied URL' : 'Copy URL'}</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
       {/* Saved JSON Presets */}
       <ExportPresetsPanel
-        currentConfig={{
-          projectName,
-          version,
-          kit,
-          targets,
-          componentIds,
-          includeGalleryExample,
-        }}
+        currentConfig={shareConfig}
         presets={presets}
         onSavePreset={handleSavePreset}
         onLoadPreset={handleLoadPreset}
@@ -534,6 +644,8 @@ export function ExportView({
       <PresetManagerDrawer
         open={drawerOpen}
         presets={presets}
+        theme={theme}
+        tokens={tokens}
         onClose={() => setDrawerOpen(false)}
         onRestorePreset={handleLoadPreset}
         onRenamePreset={handleRenamePreset}

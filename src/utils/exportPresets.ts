@@ -218,6 +218,18 @@ export function filterExportPresets(presets: ExportPreset[], query: string): Exp
   });
 }
 
+export function getBatchZipFilename(preset: Pick<ExportPreset, 'name'>, usedNames: Set<string>): string {
+  const base = slugifyPresetName(preset.name);
+  let candidate = `${base}.zip`;
+  let counter = 2;
+  while (usedNames.has(candidate)) {
+    candidate = `${base}-${counter}.zip`;
+    counter += 1;
+  }
+  usedNames.add(candidate);
+  return candidate;
+}
+
 export function loadPresetsFromStorage(): ExportPreset[] {
   if (typeof window === 'undefined') return [];
   try {

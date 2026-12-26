@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   createExportPreset,
   filterExportPresets,
+  getBatchZipFilename,
   mergeImportedPresets,
   parsePresetJson,
   renameExportPreset,
@@ -147,4 +148,12 @@ test('mergeImportedPresets replaces matching ids and prepends new presets', () =
     ['preset-3']
   );
   assert.equal(filterExportPresets(merged, '   ').length, 3);
+});
+
+test('getBatchZipFilename produces unique zip filenames for duplicate preset names', () => {
+  const used = new Set<string>();
+  assert.equal(getBatchZipFilename({ name: 'Mobile Core' }, used), 'mobile-core.zip');
+  assert.equal(getBatchZipFilename({ name: 'Mobile Core' }, used), 'mobile-core-2.zip');
+  assert.equal(getBatchZipFilename({ name: '  mobile core! ' }, used), 'mobile-core-3.zip');
+  assert.equal(getBatchZipFilename({ name: 'Desktop App' }, used), 'desktop-app.zip');
 });
