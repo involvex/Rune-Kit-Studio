@@ -3,12 +3,14 @@ import { Menu, Moon, Package, Sun } from 'lucide-react';
 import { ComponentDetail } from './components/ComponentDetail';
 import { ExportView } from './components/ExportView';
 import { OverviewGrid } from './components/OverviewGrid';
+import { PlaygroundView } from './components/PlaygroundView';
 import { Sidebar } from './components/Sidebar';
 import { TemplatesView } from './components/TemplatesView';
 import { TokensView } from './components/TokensView';
 import { getComponentById, RUNE_COMPONENTS } from './data/components';
 import { DEFAULT_CUSTOM_TOKENS } from './data/tokens';
 import {
+  ComponentCategory,
   CustomTokenState,
   KitPreset,
   NavSection,
@@ -69,6 +71,12 @@ export default function App() {
   const [section, setSection] = useState<NavSection>('components');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState<ComponentCategory | 'All'>('All');
+  const [platformFilter, setPlatformFilter] = useState<PlatformTarget | 'all'>('all');
+  const [playgroundInit, setPlaygroundInit] = useState<{ componentId: string | null; code: string | null }>({
+    componentId: null,
+    code: null,
+  });
   const [theme, setTheme] = useState<ThemeMode>(loadInitialTheme);
   const [kit, setKit] = useState<KitPreset>(loadInitialKit);
   const [platform, setPlatform] = useState<PlatformTarget>('desktop');
@@ -135,10 +143,23 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
+  const handleOpenPlayground = (componentId: string, code: string) => {
+    setPlaygroundInit({ componentId, code });
+    setSection('playground');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const handleResetFilters = () => {
+    setSearch('');
+    setCategoryFilter('All');
+    setPlatformFilter('all');
+  };
+
   const selectedDoc = selectedId ? getComponentById(selectedId) : undefined;
 
   const navLinks: { id: NavSection; label: string }[] = [
     { id: 'components', label: 'Components' },
+    { id: 'playground', label: 'Playground' },
     { id: 'templates', label: 'Templates' },
     { id: 'tokens', label: 'Tokens' },
     { id: 'export', label: 'Export' },
@@ -250,7 +271,10 @@ export default function App() {
           <Sidebar
             selectedId={selectedId}
             search={search}
+            category={categoryFilter}
+            platformFilter={platformFilter}
             onSearchChange={setSearch}
+            onPlatformFilterChange={setPlatformFilter}
             onSelectComponent={handleSelectComponent}
             exportQueue={exportQueue}
             mobileOpen={mobileMenuOpen}
@@ -262,10 +286,16 @@ export default function App() {
           {section === 'components' && !selectedDoc && (
             <OverviewGrid
               search={search}
+              category={categoryFilter}
+              platformFilter={platformFilter}
               kit={kit}
               theme={theme}
               accentHex={tokens.accentHex}
               exportQueue={exportQueue}
+              onSearchChange={setSearch}
+              onCategoryChange={setCategoryFilter}
+              onPlatformFilterChange={setPlatformFilter}
+              onResetFilters={handleResetFilters}
               onKitChange={setKit}
               onSelectComponent={handleSelectComponent}
               onToggleExport={toggleExportComponent}
@@ -283,7 +313,23 @@ export default function App() {
               onKitChange={setKit}
               onPlatformChange={setPlatform}
               onToggleExport={toggleExportComponent}
+              onOpenPlayground={handleOpenPlayground}
               onBackToAll={() => handleSelectComponent(null)}
+            />
+          )}
+
+          {section === 'playground' && (
+            <PlaygroundView
+              initialComponentId={playgroundInit.componentId}
+              initialCode={playgroundInit.code}
+              kit={kit}
+              theme={theme}
+              platform={platform}
+              accentHex={tokens.accentHex}
+              exportQueue={exportQueue}
+              onKitChange={setKit}
+              onPlatformChange={setPlatform}
+              onToggleExport={toggleExportComponent}
             />
           )}
 

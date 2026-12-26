@@ -1,12 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { LayoutGrid, Search, X } from 'lucide-react';
 import { COMPONENT_CATEGORIES, RUNE_COMPONENTS } from '../data/components';
-import { ComponentDoc } from '../types/rune';
+import { ComponentCategory, ComponentDoc, PlatformTarget } from '../types/rune';
+import { filterAndSortComponents } from '../utils/componentFilter';
 
 interface SidebarProps {
   selectedId: string | null;
   search: string;
+  category: ComponentCategory | 'All';
+  platformFilter: PlatformTarget | 'all';
   onSearchChange: (val: string) => void;
+  onPlatformFilterChange: (plat: PlatformTarget | 'all') => void;
   onSelectComponent: (id: string | null) => void;
   exportQueue: string[];
   mobileOpen: boolean;
@@ -16,7 +20,10 @@ interface SidebarProps {
 export function Sidebar({
   selectedId,
   search,
+  category,
+  platformFilter,
   onSearchChange,
+  onPlatformFilterChange,
   onSelectComponent,
   exportQueue,
   mobileOpen,
@@ -35,19 +42,15 @@ export function Sidebar({
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const query = search.trim().toLowerCase();
-  const filtered = query
-    ? RUNE_COMPONENTS.filter(
-        (c) =>
-          c.name.toLowerCase().includes(query) ||
-          c.category.toLowerCase().includes(query) ||
-          c.modulePath.toLowerCase().includes(query)
-      )
-    : RUNE_COMPONENTS;
-
-  const grouped = COMPONENT_CATEGORIES.map((category) => ({
+  const filtered = filterAndSortComponents(RUNE_COMPONENTS, {
+    query: search,
     category,
-    items: filtered.filter((c) => c.category === category),
+    platform: platformFilter,
+  });
+
+  const grouped = COMPONENT_CATEGORIES.map((cat) => ({
+    category: cat,
+    items: filtered.filter((c) => c.category === cat),
   })).filter((g) => g.items.length > 0);
 
   const handleSelect = (id: string | null) => {
@@ -57,7 +60,7 @@ export function Sidebar({
 
   const renderNavBody = (items: { category: string; items: ComponentDoc[] }[]) => (
     <div className="flex flex-col h-full">
-      <div className="p-4 border-b border-slate-200 dark:border-[#232730]">
+      <div className="p-4 border-b border-slate-200 dark:border-[#232730] space-y-2.5">
         <div className="relative flex items-center">
           <Search className="w-3.5 h-3.5 absolute left-3 text-slate-400 pointer-events-none" />
           <input
@@ -84,6 +87,25 @@ export function Sidebar({
             </kbd>
           )}
         </div>
+
+        {/* Compact platform quick-filter */}
+        <div className="grid grid-cols-4 gap-0.5 p-0.5 rounded-md bg-slate-100 dark:bg-[#171A21]">
+          {(['all', 'desktop', 'android', 'web'] as const).map((plat) => (
+            <button
+              key={plat}
+              type="button"
+              onClick={() => onPlatformFilterChange(plat)}
+              aria-label={`Sidebar filter ${plat}`}
+              className={`py-1 text-[10.5px] font-medium rounded capitalize transition-colors ${
+                platformFilter === plat
+                  ? 'bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-sm'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              {plat === 'all' ? 'All' : plat === 'desktop' ? 'Desk' : plat === 'android' ? 'Droid' : 'Web'}
+            </button>
+          ))}
+        </div>
       </div>
 
       <nav aria-label="Component catalog" className="flex-1 overflow-y-auto p-3 space-y-5">
@@ -100,12 +122,12 @@ export function Sidebar({
             <LayoutGrid className="w-4 h-4 shrink-0" />
             <span>All Components</span>
           </span>
-          <span className="font-mono text-[11px] opacity-70 tabular-nums">{RUNE_COMPONENTS.length}</span>
+          <span className="font-mono text-[11px] opacity-70 tabular-nums">{filtered.length}</span>
         </button>
 
         {items.length === 0 ? (
           <div className="px-3 py-6 text-xs text-slate-500 dark:text-slate-400 text-center">
-            No components match “{search}”.
+            No matching components.
           </div>
         ) : (
           items.map((group) => (

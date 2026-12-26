@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Check, ExternalLink, Monitor, Plus, RotateCcw, Smartphone, Globe } from 'lucide-react';
+import { ArrowLeft, Check, Code2, ExternalLink, Monitor, Plus, RotateCcw, Smartphone, Globe } from 'lucide-react';
 import { getDefaultProps } from '../data/components';
 import { ComponentDoc, KitPreset, PlatformTarget, ThemeMode } from '../types/rune';
 import {
@@ -20,6 +20,7 @@ interface ComponentDetailProps {
   onKitChange: (kit: KitPreset) => void;
   onPlatformChange: (platform: PlatformTarget) => void;
   onToggleExport: (id: string) => void;
+  onOpenPlayground: (componentId: string, code: string) => void;
   onBackToAll: () => void;
 }
 
@@ -35,6 +36,7 @@ export function ComponentDetail({
   onKitChange,
   onPlatformChange,
   onToggleExport,
+  onOpenPlayground,
   onBackToAll,
 }: ComponentDetailProps) {
   const [propValues, setPropValues] = useState<Record<string, string | boolean | number>>(() =>
@@ -128,18 +130,28 @@ export function ComponentDetail({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onToggleExport(component.id)}
-          className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
-            isQueued
-              ? 'bg-[#D9480F]/12 text-[#C2410C] dark:bg-[#FB923C]/15 dark:text-[#FDBA74] border border-[#D9480F]/30'
-              : 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 hover:opacity-90'
-          }`}
-        >
-          {isQueued ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-          <span>{isQueued ? 'In Export Bundle' : 'Add to Export'}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => onOpenPlayground(component.id, rustSnippet)}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#14171D] text-slate-800 dark:text-slate-100 hover:border-[#D9480F]/50 dark:hover:border-[#FB923C]/50 transition-colors whitespace-nowrap shrink-0"
+          >
+            <Code2 className="w-3.5 h-3.5" />
+            <span>Open in Playground</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onToggleExport(component.id)}
+            className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+              isQueued
+                ? 'bg-[#D9480F]/12 text-[#C2410C] dark:bg-[#FB923C]/15 dark:text-[#FDBA74] border border-[#D9480F]/30'
+                : 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 hover:opacity-90'
+            }`}
+          >
+            {isQueued ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+            <span>{isQueued ? 'In Export Bundle' : 'Add to Export'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Stage Control Bar: Platform + Kit Preset + Stories */}

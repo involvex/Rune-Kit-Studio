@@ -1,16 +1,28 @@
 import { useState } from 'react';
-import { ArrowUpRight, Check, Copy, Plus } from 'lucide-react';
+import { ArrowUpRight, Check, Copy, Globe, Monitor, Plus, RotateCcw, Search, Smartphone, X } from 'lucide-react';
 import { COMPONENT_CATEGORIES, getDefaultProps, RUNE_COMPONENTS } from '../data/components';
-import { ComponentCategory, KitPreset, ThemeMode } from '../types/rune';
+import { ComponentCategory, KitPreset, PlatformTarget, ThemeMode } from '../types/rune';
+import {
+  countByPlatform,
+  filterAndSortComponents,
+  hasActiveFilters,
+  SortOption,
+} from '../utils/componentFilter';
 import { generateComponentSnippet } from '../utils/rustGenerator';
 import { ComponentPreview } from './ComponentPreview';
 
 interface OverviewGridProps {
   search: string;
+  category: ComponentCategory | 'All';
+  platformFilter: PlatformTarget | 'all';
   kit: KitPreset;
   theme: ThemeMode;
   accentHex: string;
   exportQueue: string[];
+  onSearchChange: (val: string) => void;
+  onCategoryChange: (cat: ComponentCategory | 'All') => void;
+  onPlatformFilterChange: (plat: PlatformTarget | 'all') => void;
+  onResetFilters: () => void;
   onKitChange: (kit: KitPreset) => void;
   onSelectComponent: (id: string) => void;
   onToggleExport: (id: string) => void;
@@ -18,27 +30,32 @@ interface OverviewGridProps {
 
 export function OverviewGrid({
   search,
+  category,
+  platformFilter,
   kit,
   theme,
   accentHex,
   exportQueue,
+  onSearchChange,
+  onCategoryChange,
+  onPlatformFilterChange,
+  onResetFilters,
   onKitChange,
   onSelectComponent,
   onToggleExport,
 }: OverviewGridProps) {
-  const [category, setCategory] = useState<ComponentCategory | 'All'>('All');
+  const [sortBy, setSortBy] = useState<SortOption>('default');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const query = search.trim().toLowerCase();
-  const filtered = RUNE_COMPONENTS.filter((c) => {
-    const matchesCat = category === 'All' || c.category === category;
-    const matchesQuery =
-      !query ||
-      c.name.toLowerCase().includes(query) ||
-      c.summary.toLowerCase().includes(query) ||
-      c.modulePath.toLowerCase().includes(query);
-    return matchesCat && matchesQuery;
+  const filtered = filterAndSortComponents(RUNE_COMPONENTS, {
+    query: search,
+    category,
+    platform: platformFilter,
+    sortBy,
   });
+
+  const platformCounts = countByPlatform(RUNE_COMPONENTS, search, category);
+  const filtersActive = hasActiveFilters({ query: search, category, platform: platformFilter });
 
   const handleQuickCopy = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
@@ -62,7 +79,7 @@ export function OverviewGrid({
   };
 
   return (
-    <div className="max-w-[1180px] mx-auto px-5 sm:px-8 py-8 sm:py-10 space-y-8">
+    <div className="max-w-[1180px] mx-auto px-5 sm:px-8 py-8 sm:py-10 space-y-7">
       {/* Clean editorial intro — single focal point, zero pill clutter */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-7 border-b border-slate-200 dark:border-[#232730]">
         <div className="max-w-2xl">
@@ -99,38 +116,131 @@ export function OverviewGrid({
         </div>
       </div>
 
-      {/* Category filter bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
-          {(['All', ...COMPONENT_CATEGORIES] as const).map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategory(cat)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                category === cat
-                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white'
-              }`}
+      {/* Unified Instant Search, Platform & Sort Toolbar */}
+      <div className="space-y-3.5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          {/* Instant search input */}
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder="Search by name, module, or feature..."
+              aria-label="Search gallery components"
+              className="w-full h-9.5 pl-9 pr-8 text-[13px] rounded-lg border border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#14171D] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-[#D9480F] dark:focus:border-[#FB923C] transition-colors"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => onSearchChange('')}
+                aria-label="Clear gallery search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Platform Filter */}
+            <div
+              role="group"
+              aria-label="Filter by platform"
+              className="inline-flex items-center p-1 rounded-lg bg-slate-200/70 dark:bg-[#171A21] overflow-x-auto max-w-full"
             >
-              {cat}
-            </button>
-          ))}
+              {([
+                { id: 'all', label: 'All', Icon: null, count: platformCounts.all },
+                { id: 'desktop', label: 'Desktop', Icon: Monitor, count: platformCounts.desktop },
+                { id: 'android', label: 'Android', Icon: Smartphone, count: platformCounts.android },
+                { id: 'web', label: 'Web', Icon: Globe, count: platformCounts.web },
+              ] as const).map(({ id, label, Icon, count }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => onPlatformFilterChange(id)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                    platformFilter === id
+                      ? 'bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {Icon && <Icon className="w-3.5 h-3.5" />}
+                  <span>{label}</span>
+                  <span className="font-mono text-[10.5px] opacity-60 tabular-nums">{count}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Sort order */}
+            <select
+              aria-label="Sort components"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              className="h-9 px-2.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#14171D] text-slate-700 dark:text-slate-200 outline-none focus:border-[#D9480F]"
+            >
+              <option value="default">Sort: Featured</option>
+              <option value="name">Sort: Name (A–Z)</option>
+              <option value="category">Sort: Category</option>
+            </select>
+          </div>
         </div>
-        <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
-          {filtered.length} components
-        </span>
+
+        {/* Category filter bar + live count + reset */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
+            {(['All', ...COMPONENT_CATEGORIES] as const).map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => onCategoryChange(cat)}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                  category === cat
+                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
+                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            {filtersActive && (
+              <button
+                type="button"
+                onClick={onResetFilters}
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#C2410C] dark:text-[#FB923C] hover:underline whitespace-nowrap"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Reset filters</span>
+              </button>
+            )}
+            <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+              {filtered.length} of {RUNE_COMPONENTS.length}
+            </span>
+          </div>
+        </div>
       </div>
 
       {/* Component Grid */}
       {filtered.length === 0 ? (
-        <div className="py-16 text-center rounded-xl border border-dashed border-slate-300 dark:border-[#2B303C]">
-          <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
-            No matching components found
-          </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Try clearing your search query or switching to the All category.
-          </p>
+        <div className="py-16 text-center rounded-xl border border-dashed border-slate-300 dark:border-[#2B303C] space-y-3">
+          <div>
+            <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
+              No matching components found
+            </p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              No results match your current search, platform ({platformFilter}), and category ({category}) filters.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onResetFilters}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-950 hover:opacity-90 transition-opacity"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Reset filters</span>
+          </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
