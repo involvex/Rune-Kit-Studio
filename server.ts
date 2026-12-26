@@ -24,7 +24,8 @@ async function startServer() {
       const interaction = await ai.interactions.create({
         model: "gemini-helium",
         input: prompt,
-        system_instruction: "You are an expert Rust and Rune UI component engineer. Generate clean, idiomatic Rust code using rune and rune_kit based on the user's prompt. Return only the Rust code or wrapped in markdown code blocks.",
+        system_instruction:
+          "You are an expert Rust and Rune UI component engineer. Generate clean, idiomatic Rust code using rune and rune_kit based on the user's prompt. Return only the Rust code or wrapped in markdown code blocks.",
         store: false,
       });
 
@@ -32,7 +33,9 @@ async function startServer() {
       res.json({ output });
     } catch (err: any) {
       console.error("Gemini API error:", err);
-      res.status(500).json({ error: err.message || "Failed to generate AI response." });
+      res
+        .status(500)
+        .json({ error: err.message || "Failed to generate AI response." });
     }
   });
 
@@ -58,7 +61,9 @@ async function startServer() {
   }
 
   app.listen(port, host, () => {
-    console.log(`Server running on http://${host === "0.0.0.0" ? "localhost" : host}:${port}`);
+    console.log(
+      `Server running on http://${host === "0.0.0.0" ? "localhost" : host}:${port}`,
+    );
   });
 }
 
