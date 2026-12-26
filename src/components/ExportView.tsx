@@ -4,11 +4,14 @@ import { Check, Copy, Download, FileCode2, FolderCog, FolderOpen, Globe, Link2, 
 import { getComponentById, RUNE_COMPONENTS } from '../data/components';
 import { CustomTokenState, KitPreset, PlatformTarget, ThemeMode } from '../types/rune';
 import {
+  addTagToPreset,
   createExportPreset,
   ExportPreset,
   loadPresetsFromStorage,
   mergeImportedPresets,
   parsePresetJson,
+  PresetTagColor,
+  removeTagFromPreset,
   renameExportPreset,
   savePresetsToStorage,
   updatePresetNotes,
@@ -172,6 +175,24 @@ export function ExportView({
     if (!result.ok) return result;
     setPresets(result.value);
     return { ok: true };
+  };
+
+  const handleAddPresetTag = (
+    id: string,
+    label: string,
+    color: PresetTagColor
+  ): { ok: true } | { ok: false; error: string } => {
+    const result = addTagToPreset(presets, id, label, color);
+    if (!result.ok) return result;
+    setPresets(result.value);
+    return { ok: true };
+  };
+
+  const handleRemovePresetTag = (id: string, label: string) => {
+    const result = removeTagFromPreset(presets, id, label);
+    if (result.ok) {
+      setPresets(result.value);
+    }
   };
 
   const handleDeletePreset = (preset: ExportPreset) => {
@@ -661,6 +682,8 @@ export function ExportView({
         onRestorePreset={handleLoadPreset}
         onRenamePreset={handleRenamePreset}
         onUpdateNotes={handleUpdatePresetNotes}
+        onAddTag={handleAddPresetTag}
+        onRemoveTag={handleRemovePresetTag}
         onDeletePreset={handleDeletePreset}
         onUndoDelete={handleUndoDelete}
         canUndoDelete={Boolean(lastDeleted)}

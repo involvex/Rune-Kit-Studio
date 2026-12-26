@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  addTagToPreset,
+  collectUniquePresetTags,
   countPresetsByTag,
   createExportPreset,
   derivePresetProjectType,
@@ -8,9 +10,12 @@ import {
   filterExportPresets,
   getBatchZipFilename,
   MAX_PRESET_NOTES_LENGTH,
+  MAX_PRESET_TAGS,
   mergeImportedPresets,
   parsePresetJson,
+  removeTagFromPreset,
   renameExportPreset,
+  sanitizePresetTags,
   serializePresetJson,
   serializePresetLibraryJson,
   slugifyPresetName,
@@ -273,5 +278,80 @@ test('updatePresetNotes persists, clears, validates length, and enables keyword 
   assert.equal(cleared.ok, true);
   if (cleared.ok) {
     assert.equal(cleared.value[0].notes, undefined);
+  }
+});
+
+test('custom color-coded tags support add, validation, remove, aggregation, round-trip, and filtering', () => {
+  const created = createExportPreset({
+    name: 'Release Kit',
+    projectName: 'release-kit',
+    version: '1.0.0',
+    kit: 'palette',
+    targets: ['desktop', 'android'],
+    componentIds: ['button', 'card'],
+    includeGalleryExample: true,
+  });
+  assert.equal(created.ok, true);
+  if (!created.ok) return;
+
+  assert.equal(addTagToPreset([created.value], created.value.id, '   ', 'blue').ok, false);
+
+  const added1 = addTagToPreset([created.value], created.value.id, 'Q2 Milestone', 'orange');
+  assert.equal(added1.ok, true);
+  if (!added1.ok) return;
+
+  // Duplicate case-insensitive rejected
+  assert.equal(addTagToPreset(added1.value, created.value.id, 'q2 milestone', 'blue').ok, false);
+
+  const added2 = addTagToPreset(added1.value, created.value.id, 'Design Team', 'violet');
+  assert.equal(added2.ok, true);
+  if (!added2.ok) return;
+
+  // Search & customLabel filtering
+  assert.equal(filterExportPresets(added2.value, 'milestone').length, 1);
+  assert.equal(filterAndSortPresets(added2.value, { customLabel: 'Design Team' }).length, 1);
+  assert.equal(filterAndSortPresets(added2.value, { customLabel: 'Other Team' }).length, 0);
+
+  // Aggregation
+  assert.deepEqual(collectUniquePresetTags(added2.value), [
+    { label: 'Design Team', color: 'violet', count: 1 },
+    { label: 'Q2 Milestone', color: 'orange', count: 1 },
+  ]);
+
+  // JSON round-trip preserves tags & sanitizes bad colors
+  const parsed = parsePresetJson(serializePresetJson(added2.value[0]));
+  assert.equal(parsed.ok, true);
+  if (parsed.ok) {
+    assert.deepEqual(parsed.value[0].tags, [
+      { label: 'Q2 Milestone', color: 'orange' },
+      { label: 'Design Team', color: 'violet' },
+    ]);
+  }
+  assert.deepEqual(
+    sanitizePresetTags([
+      { label: 'Core', color: 'neon' },
+      { label: 'core', color: 'blue' },
+      { label: '  ', color: 'rose' },
+    ]),
+    [{ label: 'Core', color: 'slate' }]
+  );
+
+  // Max tag limit
+  let full = [created.value];
+  for (let i = 0; i < MAX_PRESET_TAGS; i += 1) {
+    const res = addTagToPreset(full, created.value.id, `T${i}`, 'blue');
+    assert.equal(res.ok, true);
+    if (res.ok) full = res.value;
+  }
+  assert.equal(addTagToPreset(full, created.value.id, 'Overflow', 'emerald').ok, false);
+
+  // Remove omits key when empty
+  const rem1 = removeTagFromPreset(added2.value, created.value.id, 'q2 milestone');
+  assert.equal(rem1.ok, true);
+  if (!rem1.ok) return;
+  const rem2 = removeTagFromPreset(rem1.value, created.value.id, 'Design Team');
+  assert.equal(rem2.ok, true);
+  if (rem2.ok) {
+    assert.equal(rem2.value[0].tags, undefined);
   }
 });

@@ -4,6 +4,7 @@ import { PlatformTarget } from '../types/rune';
 import {
   CreatePresetInput,
   ExportPreset,
+  getTagColorStyle,
   serializePresetJson,
   serializePresetLibraryJson,
   slugifyPresetName,
@@ -309,6 +310,22 @@ export function ExportPresetsPanel({
                   <div className="mt-0.5 text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate tabular-nums">
                     {preset.projectName} · {preset.kit} · {formatTargetsCompact(preset.targets)} · {preset.componentIds.length} component{preset.componentIds.length === 1 ? '' : 's'} · v{preset.version}
                   </div>
+                  {preset.tags && preset.tags.length > 0 && (
+                    <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
+                      {preset.tags.map((tag) => {
+                        const style = getTagColorStyle(tag.color);
+                        return (
+                          <span
+                            key={tag.label}
+                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10.5px] font-medium leading-none ${style.badgeClass}`}
+                          >
+                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${style.dotClass}`} />
+                            <span>{tag.label}</span>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-1.5 shrink-0 flex-wrap sm:flex-nowrap">

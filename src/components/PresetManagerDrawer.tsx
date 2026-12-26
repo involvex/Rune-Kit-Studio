@@ -16,6 +16,7 @@ import {
   Pencil,
   RotateCcw,
   Search,
+  Tag,
   Trash2,
   Upload,
   X,
@@ -23,14 +24,19 @@ import {
 import { getComponentById } from '../data/components';
 import { CustomTokenState, PlatformTarget, ThemeMode } from '../types/rune';
 import {
+  collectUniquePresetTags,
   countPresetsByTag,
   ExportPreset,
   filterAndSortPresets,
   formatProjectTypeLabel,
   getBatchZipFilename,
+  getTagColorStyle,
   MAX_PRESET_NOTES_LENGTH,
+  MAX_PRESET_TAG_LENGTH,
+  PRESET_TAG_COLORS,
   PresetFilterTag,
   PresetSortMode,
+  PresetTagColor,
   serializePresetJson,
   serializePresetLibraryJson,
   slugifyPresetName,
@@ -47,6 +53,8 @@ interface PresetManagerDrawerProps {
   onRestorePreset: (preset: ExportPreset) => void;
   onRenamePreset: (id: string, nextName: string) => { ok: true } | { ok: false; error: string };
   onUpdateNotes: (id: string, notes: string) => { ok: true } | { ok: false; error: string };
+  onAddTag: (id: string, label: string, color: PresetTagColor) => { ok: true } | { ok: false; error: string };
+  onRemoveTag: (id: string, label: string) => void;
   onDeletePreset: (preset: ExportPreset) => void;
   onUndoDelete?: () => void;
   canUndoDelete?: boolean;
@@ -129,6 +137,8 @@ export function PresetManagerDrawer({
   onRestorePreset,
   onRenamePreset,
   onUpdateNotes,
+  onAddTag,
+  onRemoveTag,
   onDeletePreset,
   onUndoDelete,
   canUndoDelete = false,
@@ -136,6 +146,7 @@ export function PresetManagerDrawer({
 }: PresetManagerDrawerProps) {
   const [search, setSearch] = useState('');
   const [activeTag, setActiveTag] = useState<PresetFilterTag>('all');
+  const [activeCustomLabel, setActiveCustomLabel] = useState<string | null>(null);
   const [sortMode, setSortMode] = useState<PresetSortMode>('newest');
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -145,6 +156,10 @@ export function PresetManagerDrawer({
   const [notesDraft, setNotesDraft] = useState('');
   const [notesPreviewMode, setNotesPreviewMode] = useState(false);
   const [notesError, setNotesError] = useState<string | null>(null);
+  const [tagEditingId, setTagEditingId] = useState<string | null>(null);
+  const [tagDraftLabel, setTagDraftLabel] = useState('');
+  const [tagDraftColor, setTagDraftColor] = useState<PresetTagColor>('orange');
+  const [tagError, setTagError] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -155,12 +170,36 @@ export function PresetManagerDrawer({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
   const notesTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const tagInputRef = useRef<HTMLInputElement>(null);
 
   const tagCounts = useMemo(() => countPresetsByTag(presets), [presets]);
+  const uniqueCustomTags = useMemo(() => collectUniquePresetTags(presets), [presets]);
   const filteredPresets = useMemo(
-    () => filterAndSortPresets(presets, { query: search, tag: activeTag, sort: sortMode }),
-    [presets, search, activeTag, sortMode]
+    () =>
+      filterAndSortPresets(presets, {
+        query: search,
+        tag: activeTag,
+        customLabel: activeCustomLabel,
+        sort: sortMode,
+      }),
+    [presets, search, activeTag, activeCustomLabel, sortMode]
   );
+
+  // Clear activeCustomLabel if all presets carrying it were removed
+  useEffect(() => {
+    if (
+      activeCustomLabel &&
+      !uniqueCustomTags.some((t) => t.label.toLowerCase() === activeCustomLabel.toLowerCase())
+    ) {
+      setActiveCustomLabel(null);
+    }
+  }, [activeCustomLabel, uniqueCustomTags]);
+
+  useEffect(() => {
+    if (tagEditingId) {
+      tagInputRef.current?.focus();
+    }
+  }, [tagEditingId]);
   const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const allFilteredSelected =
     filteredPresets.length > 0 && filteredPresets.every((p) => selectedIdSet.has(p.id));
@@ -507,7 +546,7 @@ export function PresetManagerDrawer({
                 Manage Presets
               </h2>
               <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
-                {search.trim() || activeTag !== 'all'
+                {search.trim() || activeTag !== 'all' || activeCustomLabel
                   ? `Showing ${filteredPresets.length} of ${presets.length}`
                   : `${presets.length} saved`}
               </span>
@@ -617,6 +656,43 @@ export function PresetManagerDrawer({
                 })}
               </div>
 
+              {/* Custom Color-Coded Labels Filter Row */}
+              {uniqueCustomTags.length > 0 && (
+                <div
+                  role="group"
+                  aria-label="Filter presets by custom label"
+                  className="flex items-center gap-1.5 flex-wrap"
+                >
+                  <span className="text-[10.5px] font-mono text-slate-400 dark:text-slate-500 mr-0.5">
+                    Labels:
+                  </span>
+                  {uniqueCustomTags.map((tag) => {
+                    const active =
+                      activeCustomLabel?.toLowerCase() === tag.label.toLowerCase();
+                    const style = getTagColorStyle(tag.color);
+                    return (
+                      <button
+                        key={tag.label}
+                        type="button"
+                        onClick={() =>
+                          setActiveCustomLabel(active ? null : tag.label)
+                        }
+                        aria-pressed={active}
+                        className={`inline-flex items-center gap-1 h-5 px-2 rounded-md border text-[10.5px] font-medium transition-all whitespace-nowrap shrink-0 ${style.badgeClass} ${
+                          active ? 'ring-1.5 ring-slate-900/40 dark:ring-white/60' : 'hover:opacity-90'
+                        }`}
+                      >
+                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${style.dotClass}`} />
+                        <span>{tag.label}</span>
+                        <span className="font-mono text-[9.5px] opacity-75 tabular-nums">
+                          {tag.count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               <div className="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
                 <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none whitespace-nowrap">
                   <input
@@ -719,11 +795,12 @@ export function PresetManagerDrawer({
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 No presets match your current filter{search.trim() ? ` for “${search.trim()}”` : ''}.
               </p>
-              {(activeTag !== 'all' || search.trim()) && (
+              {(activeTag !== 'all' || activeCustomLabel || search.trim()) && (
                 <button
                   type="button"
                   onClick={() => {
                     setActiveTag('all');
+                    setActiveCustomLabel(null);
                     setSearch('');
                   }}
                   className="text-xs font-medium text-[#C2410C] dark:text-[#FB923C] hover:underline"
@@ -852,6 +929,25 @@ export function PresetManagerDrawer({
                                     gallery.rs {preset.includeGalleryExample ? 'included' : 'omitted'}
                                   </span>
                                 </dd>
+                                {preset.tags && preset.tags.length > 0 && (
+                                  <>
+                                    <dt className="text-slate-500 dark:text-slate-400">Labels</dt>
+                                    <dd className="flex items-center gap-1 flex-wrap">
+                                      {preset.tags.map((tag) => {
+                                        const style = getTagColorStyle(tag.color);
+                                        return (
+                                          <span
+                                            key={tag.label}
+                                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium leading-none ${style.badgeClass}`}
+                                          >
+                                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${style.dotClass}`} />
+                                            <span>{tag.label}</span>
+                                          </span>
+                                        );
+                                      })}
+                                    </dd>
+                                  </>
+                                )}
                                 {preset.notes && (
                                   <>
                                     <dt className="text-slate-500 dark:text-slate-400">Notes</dt>
@@ -878,6 +974,38 @@ export function PresetManagerDrawer({
                     </div>
                   )}
 
+                  {/* Custom Color-Coded Tags */}
+                  {preset.tags && preset.tags.length > 0 && (
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {preset.tags.map((tag) => {
+                        const style = getTagColorStyle(tag.color);
+                        return (
+                          <span
+                            key={tag.label}
+                            className={`inline-flex items-center gap-1.5 h-6 pl-2 pr-1 rounded-md border text-[11px] font-medium ${style.badgeClass}`}
+                          >
+                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${style.dotClass}`} />
+                            <span>{tag.label}</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onRemoveTag(preset.id, tag.label);
+                                setFeedback({
+                                  type: 'success',
+                                  message: `Removed tag "${tag.label}".`,
+                                });
+                              }}
+                              aria-label={`Remove tag '${tag.label}' from '${preset.name}'`}
+                              className="w-4 h-4 inline-flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/15 transition-colors"
+                            >
+                              <X className="w-2.5 h-2.5" />
+                            </button>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+
                   {/* Rendered Rich-Text Notes */}
                   {notesEditingId !== preset.id && preset.notes && (
                     <div className="rounded-lg border border-slate-200/80 dark:border-[#232730] bg-slate-50/70 dark:bg-[#14171D] px-3 py-2">
@@ -897,6 +1025,29 @@ export function PresetManagerDrawer({
                     >
                       <RotateCcw className="w-3 h-3" />
                       <span>Restore</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (tagEditingId === preset.id) {
+                          setTagEditingId(null);
+                          setTagError(null);
+                        } else {
+                          setTagEditingId(preset.id);
+                          setTagDraftLabel('');
+                          setTagError(null);
+                        }
+                      }}
+                      aria-expanded={tagEditingId === preset.id}
+                      aria-label={`Manage tags for preset '${preset.name}'`}
+                      className={`inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
+                        tagEditingId === preset.id
+                          ? 'border-[#D9480F]/60 bg-[#D9480F]/10 text-[#C2410C] dark:text-[#FB923C]'
+                          : 'border-slate-200 dark:border-[#2B303C] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10'
+                      }`}
+                    >
+                      <Tag className="w-3 h-3" />
+                      <span>Tag</span>
                     </button>
                     <button
                       type="button"
@@ -959,6 +1110,139 @@ export function PresetManagerDrawer({
                       <span>Delete</span>
                     </button>
                   </div>
+
+                  {/* Inline Custom Tag / Label Editor */}
+                  {tagEditingId === preset.id && (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const res = onAddTag(preset.id, tagDraftLabel, tagDraftColor);
+                        if (!res.ok) {
+                          setTagError(res.error);
+                          return;
+                        }
+                        const added = tagDraftLabel.trim();
+                        setTagDraftLabel('');
+                        setTagError(null);
+                        setFeedback({ type: 'success', message: `Added tag "${added}" to "${preset.name}".` });
+                      }}
+                      className="rounded-lg border border-slate-200 dark:border-[#2B303C] bg-slate-50/70 dark:bg-[#14171D] p-3 space-y-2.5"
+                    >
+                      <div className="flex items-center gap-2">
+                        <input
+                          ref={tagInputRef}
+                          type="text"
+                          value={tagDraftLabel}
+                          onChange={(e) => {
+                            setTagDraftLabel(e.target.value);
+                            if (tagError) setTagError(null);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') {
+                              e.stopPropagation();
+                              setTagEditingId(null);
+                              setTagError(null);
+                            }
+                          }}
+                          maxLength={MAX_PRESET_TAG_LENGTH}
+                          placeholder="e.g. Q2 Milestone, Core Team"
+                          aria-label={`New tag label for ${preset.name}`}
+                          className="flex-1 min-w-0 h-8 px-2.5 text-xs rounded-md border border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#171A21] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-[#D9480F]"
+                        />
+                        <button
+                          type="submit"
+                          className="h-8 px-3 text-xs font-semibold rounded-md bg-[#D9480F] hover:bg-[#C2410C] text-white transition-colors whitespace-nowrap shrink-0"
+                        >
+                          Add
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTagEditingId(null);
+                            setTagError(null);
+                          }}
+                          className="h-8 px-2.5 text-xs font-medium rounded-md border border-slate-200 dark:border-[#2B303C] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
+                        >
+                          Done
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div
+                          role="group"
+                          aria-label="Choose tag color"
+                          className="flex items-center gap-1.5"
+                        >
+                          <span className="text-[10.5px] font-medium text-slate-500 dark:text-slate-400 mr-0.5">
+                            Color:
+                          </span>
+                          {PRESET_TAG_COLORS.map((swatch) => {
+                            const selected = tagDraftColor === swatch.id;
+                            return (
+                              <button
+                                key={swatch.id}
+                                type="button"
+                                onClick={() => setTagDraftColor(swatch.id)}
+                                aria-label={swatch.label}
+                                aria-pressed={selected}
+                                title={swatch.label}
+                                className={`w-5 h-5 rounded-full flex items-center justify-center transition-transform ${
+                                  selected
+                                    ? 'ring-2 ring-offset-2 ring-slate-900 dark:ring-white dark:ring-offset-[#14171D] scale-105'
+                                    : 'hover:scale-110 opacity-80 hover:opacity-100'
+                                }`}
+                              >
+                                <span className={`w-3.5 h-3.5 rounded-full ${swatch.dotClass}`} />
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {tagError && (
+                          <span role="alert" className="text-[11px] font-medium text-red-600 dark:text-red-400">
+                            {tagError}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Quick-apply existing tags from other presets */}
+                      {(() => {
+                        const existingOnThis = new Set((preset.tags ?? []).map((t) => t.label.toLowerCase()));
+                        const suggestions = uniqueCustomTags.filter(
+                          (t) => !existingOnThis.has(t.label.toLowerCase())
+                        );
+                        if (suggestions.length === 0) return null;
+                        return (
+                          <div className="pt-1 border-t border-slate-200/80 dark:border-[#232730] flex items-center gap-1.5 flex-wrap">
+                            <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500">
+                              Reuse:
+                            </span>
+                            {suggestions.slice(0, 6).map((s) => {
+                              const style = getTagColorStyle(s.color);
+                              return (
+                                <button
+                                  key={s.label}
+                                  type="button"
+                                  onClick={() => {
+                                    const res = onAddTag(preset.id, s.label, s.color);
+                                    if (!res.ok) setTagError(res.error);
+                                    else {
+                                      setTagError(null);
+                                      setFeedback({ type: 'success', message: `Added tag "${s.label}".` });
+                                    }
+                                  }}
+                                  className={`inline-flex items-center gap-1 h-5 px-1.5 rounded border text-[10.5px] font-medium hover:opacity-85 transition-opacity ${style.badgeClass}`}
+                                >
+                                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${style.dotClass}`} />
+                                  <span>+ {s.label}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
+                    </form>
+                  )}
 
                   {/* Inline Rich-Text Notes Editor */}
                   {notesEditingId === preset.id && (
