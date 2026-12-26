@@ -15,6 +15,7 @@ export interface ExportPreset {
   targets: PlatformTarget[];
   componentIds: string[];
   includeGalleryExample: boolean;
+  notes?: string;
 }
 
 export interface CreatePresetInput {
@@ -25,7 +26,10 @@ export interface CreatePresetInput {
   targets: PlatformTarget[];
   componentIds: string[];
   includeGalleryExample: boolean;
+  notes?: string;
 }
+
+export const MAX_PRESET_NOTES_LENGTH = 2000;
 
 export type PresetResult<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -62,6 +66,8 @@ export function createExportPreset(input: CreatePresetInput): PresetResult<Expor
   const safeKit: KitPreset = VALID_KITS.has(input.kit) ? input.kit : 'opencode';
 
   const id = `preset-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const trimmedNotes = typeof input.notes === 'string' ? input.notes.trim().slice(0, MAX_PRESET_NOTES_LENGTH) : '';
+
   const preset: ExportPreset = {
     id,
     schemaVersion: 1,
@@ -73,6 +79,7 @@ export function createExportPreset(input: CreatePresetInput): PresetResult<Expor
     targets: validTargets,
     componentIds: validComponents,
     includeGalleryExample: Boolean(input.includeGalleryExample),
+    ...(trimmedNotes ? { notes: trimmedNotes } : {}),
   };
 
   return { ok: true, value: preset };
@@ -113,6 +120,9 @@ function validateSinglePresetObject(raw: unknown): PresetResult<ExportPreset> {
     new Set(obj.componentIds.filter((id): id is string => typeof id === 'string' && Boolean(getComponentById(id))))
   );
 
+  const importedNotes =
+    typeof obj.notes === 'string' ? obj.notes.trim().slice(0, MAX_PRESET_NOTES_LENGTH) : '';
+
   const preset: ExportPreset = {
     id:
       typeof obj.id === 'string' && obj.id.trim()
@@ -130,6 +140,7 @@ function validateSinglePresetObject(raw: unknown): PresetResult<ExportPreset> {
     targets,
     componentIds,
     includeGalleryExample: Boolean(obj.includeGalleryExample ?? true),
+    ...(importedNotes ? { notes: importedNotes } : {}),
   };
 
   return { ok: true, value: preset };
@@ -193,6 +204,33 @@ export function renameExportPreset(
   return { ok: true, value: updated };
 }
 
+export function updatePresetNotes(
+  presets: ExportPreset[],
+  id: string,
+  rawNotes: string
+): PresetResult<ExportPreset[]> {
+  const trimmed = rawNotes.trim();
+  if (trimmed.length > MAX_PRESET_NOTES_LENGTH) {
+    return {
+      ok: false,
+      error: `Notes must be ${MAX_PRESET_NOTES_LENGTH} characters or fewer.`,
+    };
+  }
+  const exists = presets.some((p) => p.id === id);
+  if (!exists) {
+    return { ok: false, error: 'Preset could not be found.' };
+  }
+  const updated = presets.map((p) => {
+    if (p.id !== id) return p;
+    if (!trimmed) {
+      const { notes: _omitted, ...rest } = p;
+      return rest;
+    }
+    return { ...p, notes: trimmed };
+  });
+  return { ok: true, value: updated };
+}
+
 export function mergeImportedPresets(
   existing: ExportPreset[],
   imported: ExportPreset[]
@@ -210,6 +248,7 @@ export function filterExportPresets(presets: ExportPreset[], query: string): Exp
       preset.projectName,
       preset.kit,
       preset.version,
+      preset.notes ?? '',
       ...preset.targets,
     ]
       .join(' ')

@@ -7,12 +7,14 @@ import {
   filterAndSortPresets,
   filterExportPresets,
   getBatchZipFilename,
+  MAX_PRESET_NOTES_LENGTH,
   mergeImportedPresets,
   parsePresetJson,
   renameExportPreset,
   serializePresetJson,
   serializePresetLibraryJson,
   slugifyPresetName,
+  updatePresetNotes,
 } from './exportPresets';
 
 test('slugifyPresetName creates safe filenames', () => {
@@ -228,4 +230,48 @@ test('countPresetsByTag and filterAndSortPresets filter by project type, target,
     filterAndSortPresets(list, { tag: 'all', sort: 'newest' }).map((p) => p.id),
     ['b', 'c', 'a']
   );
+});
+
+test('updatePresetNotes persists, clears, validates length, and enables keyword search', () => {
+  const created = createExportPreset({
+    name: 'Auth Shell',
+    projectName: 'auth-shell',
+    version: '0.5.0',
+    kit: 'opencode',
+    targets: ['desktop', 'web'],
+    componentIds: ['button', 'text-input'],
+    includeGalleryExample: true,
+  });
+  assert.equal(created.ok, true);
+  if (!created.ok) return;
+
+  const list = [created.value];
+  const tooLong = updatePresetNotes(list, created.value.id, 'x'.repeat(MAX_PRESET_NOTES_LENGTH + 1));
+  assert.equal(tooLong.ok, false);
+
+  const missing = updatePresetNotes(list, 'missing', 'Hello');
+  assert.equal(missing.ok, false);
+
+  const updated = updatePresetNotes(
+    list,
+    created.value.id,
+    '  Uses **SSO** flow and `rune-kit` inputs.\n- Verified WCAG AA  '
+  );
+  assert.equal(updated.ok, true);
+  if (!updated.ok) return;
+
+  assert.equal(updated.value[0].notes?.includes('**SSO**'), true);
+  assert.equal(filterExportPresets(updated.value, 'sso wcag').length, 1);
+
+  const roundTrip = parsePresetJson(serializePresetJson(updated.value[0]));
+  assert.equal(roundTrip.ok, true);
+  if (roundTrip.ok) {
+    assert.equal(roundTrip.value[0].notes, updated.value[0].notes);
+  }
+
+  const cleared = updatePresetNotes(updated.value, created.value.id, '   ');
+  assert.equal(cleared.ok, true);
+  if (cleared.ok) {
+    assert.equal(cleared.value[0].notes, undefined);
+  }
 });

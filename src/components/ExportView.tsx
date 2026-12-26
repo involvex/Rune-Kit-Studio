@@ -11,6 +11,7 @@ import {
   parsePresetJson,
   renameExportPreset,
   savePresetsToStorage,
+  updatePresetNotes,
 } from '../utils/exportPresets';
 import { generateExportBundle, sanitizeCrateName, summarizeArchive } from '../utils/rustGenerator';
 import { buildShareQueryString, buildShareUrl } from '../utils/shareUrl';
@@ -158,6 +159,16 @@ export function ExportView({
     nextName: string
   ): { ok: true } | { ok: false; error: string } => {
     const result = renameExportPreset(presets, id, nextName);
+    if (!result.ok) return result;
+    setPresets(result.value);
+    return { ok: true };
+  };
+
+  const handleUpdatePresetNotes = (
+    id: string,
+    notes: string
+  ): { ok: true } | { ok: false; error: string } => {
+    const result = updatePresetNotes(presets, id, notes);
     if (!result.ok) return result;
     setPresets(result.value);
     return { ok: true };
@@ -649,6 +660,7 @@ export function ExportView({
         onClose={() => setDrawerOpen(false)}
         onRestorePreset={handleLoadPreset}
         onRenamePreset={handleRenamePreset}
+        onUpdateNotes={handleUpdatePresetNotes}
         onDeletePreset={handleDeletePreset}
         onUndoDelete={handleUndoDelete}
         canUndoDelete={Boolean(lastDeleted)}

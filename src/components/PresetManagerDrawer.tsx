@@ -2,11 +2,17 @@ import { type ChangeEvent, type DragEvent, type FormEvent, useEffect, useMemo, u
 import JSZip from 'jszip';
 import {
   Archive,
+  Bold,
   Check,
   ChevronDown,
   ChevronRight,
+  Code2,
   Copy,
   Download,
+  FileText,
+  Italic,
+  Link2,
+  List,
   Pencil,
   RotateCcw,
   Search,
@@ -22,6 +28,7 @@ import {
   filterAndSortPresets,
   formatProjectTypeLabel,
   getBatchZipFilename,
+  MAX_PRESET_NOTES_LENGTH,
   PresetFilterTag,
   PresetSortMode,
   serializePresetJson,
@@ -29,6 +36,7 @@ import {
   slugifyPresetName,
 } from '../utils/exportPresets';
 import { generateExportBundle } from '../utils/rustGenerator';
+import { RichTextNotes } from './RichTextNotes';
 
 interface PresetManagerDrawerProps {
   open: boolean;
@@ -38,6 +46,7 @@ interface PresetManagerDrawerProps {
   onClose: () => void;
   onRestorePreset: (preset: ExportPreset) => void;
   onRenamePreset: (id: string, nextName: string) => { ok: true } | { ok: false; error: string };
+  onUpdateNotes: (id: string, notes: string) => { ok: true } | { ok: false; error: string };
   onDeletePreset: (preset: ExportPreset) => void;
   onUndoDelete?: () => void;
   canUndoDelete?: boolean;
@@ -119,6 +128,7 @@ export function PresetManagerDrawer({
   onClose,
   onRestorePreset,
   onRenamePreset,
+  onUpdateNotes,
   onDeletePreset,
   onUndoDelete,
   canUndoDelete = false,
@@ -131,6 +141,10 @@ export function PresetManagerDrawer({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
   const [renameError, setRenameError] = useState<string | null>(null);
+  const [notesEditingId, setNotesEditingId] = useState<string | null>(null);
+  const [notesDraft, setNotesDraft] = useState('');
+  const [notesPreviewMode, setNotesPreviewMode] = useState(false);
+  const [notesError, setNotesError] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -140,6 +154,7 @@ export function PresetManagerDrawer({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
+  const notesTextareaRef = useRef<HTMLTextAreaElement>(null);
 
   const tagCounts = useMemo(() => countPresetsByTag(presets), [presets]);
   const filteredPresets = useMemo(
@@ -167,6 +182,9 @@ export function PresetManagerDrawer({
     if (!open) {
       setEditingId(null);
       setRenameError(null);
+      setNotesEditingId(null);
+      setNotesError(null);
+      setNotesPreviewMode(false);
       setHoveredId(null);
       setIsDragging(false);
       return;
@@ -177,6 +195,11 @@ export function PresetManagerDrawer({
           e.preventDefault();
           setEditingId(null);
           setRenameError(null);
+        } else if (notesEditingId) {
+          e.preventDefault();
+          setNotesEditingId(null);
+          setNotesError(null);
+          setNotesPreviewMode(false);
         } else {
           e.preventDefault();
           onClose();
@@ -185,7 +208,7 @@ export function PresetManagerDrawer({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, editingId, onClose]);
+  }, [open, editingId, notesEditingId, onClose]);
 
   useEffect(() => {
     if (editingId) {
@@ -194,7 +217,92 @@ export function PresetManagerDrawer({
     }
   }, [editingId]);
 
+  useEffect(() => {
+    if (notesEditingId && !notesPreviewMode) {
+      notesTextareaRef.current?.focus();
+    }
+  }, [notesEditingId, notesPreviewMode]);
+
   if (!open) return null;
+
+  const startNotesEdit = (preset: ExportPreset) => {
+    setNotesEditingId(preset.id);
+    setNotesDraft(preset.notes ?? '');
+    setNotesPreviewMode(false);
+    setNotesError(null);
+    setFeedback(null);
+  };
+
+  const cancelNotesEdit = () => {
+    setNotesEditingId(null);
+    setNotesDraft('');
+    setNotesPreviewMode(false);
+    setNotesError(null);
+  };
+
+  const applyNotesFormat = (kind: 'bold' | 'italic' | 'code' | 'list' | 'link') => {
+    const el = notesTextareaRef.current;
+    const start = el ? el.selectionStart : notesDraft.length;
+    const end = el ? el.selectionEnd : notesDraft.length;
+    const selected = notesDraft.slice(start, end);
+    let insertion = '';
+    let cursorOffset = 0;
+
+    if (kind === 'bold') {
+      const inner = selected || 'bold text';
+      insertion = `**${inner}**`;
+      cursorOffset = insertion.length;
+    } else if (kind === 'italic') {
+      const inner = selected || 'italic text';
+      insertion = `*${inner}*`;
+      cursorOffset = insertion.length;
+    } else if (kind === 'code') {
+      const inner = selected || 'rune-kit';
+      insertion = `\`${inner}\``;
+      cursorOffset = insertion.length;
+    } else if (kind === 'list') {
+      const linePrefix = start > 0 && notesDraft[start - 1] !== '\n' ? '\n- ' : '- ';
+      insertion = `${linePrefix}${selected || 'Note item'}`;
+      cursorOffset = insertion.length;
+    } else {
+      const label = selected || 'Rune Docs';
+      insertion = `[${label}](https://github.com/anomalyco/rune)`;
+      cursorOffset = insertion.length;
+    }
+
+    const next = `${notesDraft.slice(0, start)}${insertion}${notesDraft.slice(end)}`.slice(
+      0,
+      MAX_PRESET_NOTES_LENGTH
+    );
+    setNotesDraft(next);
+    setNotesPreviewMode(false);
+    window.requestAnimationFrame(() => {
+      if (notesTextareaRef.current) {
+        notesTextareaRef.current.focus();
+        const pos = Math.min(start + cursorOffset, next.length);
+        notesTextareaRef.current.setSelectionRange(pos, pos);
+      }
+    });
+  };
+
+  const submitNotes = (e: FormEvent<HTMLFormElement>, preset: ExportPreset) => {
+    e.preventDefault();
+    const res = onUpdateNotes(preset.id, notesDraft);
+    if (!res.ok) {
+      setNotesError(res.error);
+      return;
+    }
+    const hadText = Boolean(notesDraft.trim());
+    setNotesEditingId(null);
+    setNotesPreviewMode(false);
+    setNotesError(null);
+    setFeedback({
+      type: 'success',
+      message: hadText
+        ? `Saved notes for "${preset.name}".`
+        : `Cleared notes for "${preset.name}".`,
+    });
+  };
 
   const startRename = (preset: ExportPreset) => {
     setEditingId(preset.id);
@@ -399,7 +507,9 @@ export function PresetManagerDrawer({
                 Manage Presets
               </h2>
               <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
-                {presets.length} saved
+                {search.trim() || activeTag !== 'all'
+                  ? `Showing ${filteredPresets.length} of ${presets.length}`
+                  : `${presets.length} saved`}
               </span>
             </div>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -437,10 +547,20 @@ export function PresetManagerDrawer({
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search presets..."
-                aria-label="Search saved presets"
-                className="w-full h-9 pl-8 pr-3 text-[13px] rounded-lg border border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#171A21] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-[#D9480F]"
+                placeholder="Search title, keyword, or notes..."
+                aria-label="Search saved presets by title, keyword, or notes"
+                className="w-full h-9 pl-8 pr-8 text-[13px] rounded-lg border border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#171A21] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-[#D9480F]"
               />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label="Clear preset search"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 inline-flex items-center justify-center rounded text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
 
             <input
@@ -732,6 +852,14 @@ export function PresetManagerDrawer({
                                     gallery.rs {preset.includeGalleryExample ? 'included' : 'omitted'}
                                   </span>
                                 </dd>
+                                {preset.notes && (
+                                  <>
+                                    <dt className="text-slate-500 dark:text-slate-400">Notes</dt>
+                                    <dd className="font-sans text-[10px] text-slate-600 dark:text-slate-300 line-clamp-2">
+                                      {preset.notes.replace(/[*`#]/g, '')}
+                                    </dd>
+                                  </>
+                                )}
                               </dl>
                             </div>
                           )}
@@ -750,6 +878,13 @@ export function PresetManagerDrawer({
                     </div>
                   )}
 
+                  {/* Rendered Rich-Text Notes */}
+                  {notesEditingId !== preset.id && preset.notes && (
+                    <div className="rounded-lg border border-slate-200/80 dark:border-[#232730] bg-slate-50/70 dark:bg-[#14171D] px-3 py-2">
+                      <RichTextNotes content={preset.notes} compact />
+                    </div>
+                  )}
+
                   {/* Actions */}
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <button
@@ -762,6 +897,22 @@ export function PresetManagerDrawer({
                     >
                       <RotateCcw className="w-3 h-3" />
                       <span>Restore</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        notesEditingId === preset.id ? cancelNotesEdit() : startNotesEdit(preset)
+                      }
+                      aria-expanded={notesEditingId === preset.id}
+                      aria-label={`Edit notes for preset '${preset.name}'`}
+                      className={`inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
+                        notesEditingId === preset.id
+                          ? 'border-[#D9480F]/60 bg-[#D9480F]/10 text-[#C2410C] dark:text-[#FB923C]'
+                          : 'border-slate-200 dark:border-[#2B303C] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10'
+                      }`}
+                    >
+                      <FileText className="w-3 h-3" />
+                      <span>{preset.notes ? 'Notes' : 'Add Note'}</span>
                     </button>
                     <button
                       type="button"
@@ -808,6 +959,116 @@ export function PresetManagerDrawer({
                       <span>Delete</span>
                     </button>
                   </div>
+
+                  {/* Inline Rich-Text Notes Editor */}
+                  {notesEditingId === preset.id && (
+                    <form
+                      onSubmit={(e) => submitNotes(e, preset)}
+                      className="rounded-lg border border-slate-200 dark:border-[#2B303C] bg-slate-50/70 dark:bg-[#14171D] overflow-hidden"
+                    >
+                      {/* Formatting Toolbar */}
+                      <div className="px-2.5 py-1.5 border-b border-slate-200 dark:border-[#232730] flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-0.5">
+                          {([
+                            { kind: 'bold', label: 'Bold', Icon: Bold },
+                            { kind: 'italic', label: 'Italic', Icon: Italic },
+                            { kind: 'code', label: 'Inline code', Icon: Code2 },
+                            { kind: 'list', label: 'Bullet list', Icon: List },
+                            { kind: 'link', label: 'Insert link', Icon: Link2 },
+                          ] as const).map(({ kind, label, Icon }) => (
+                            <button
+                              key={kind}
+                              type="button"
+                              onClick={() => applyNotesFormat(kind)}
+                              title={label}
+                              aria-label={label}
+                              className="w-6 h-6 inline-flex items-center justify-center rounded text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-white/10 transition-colors"
+                            >
+                              <Icon className="w-3.5 h-3.5" />
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="flex items-center gap-1 text-[11px]">
+                          <button
+                            type="button"
+                            onClick={() => setNotesPreviewMode(false)}
+                            className={`px-2 py-0.5 rounded font-medium ${
+                              !notesPreviewMode
+                                ? 'bg-white dark:bg-[#1F242E] text-slate-900 dark:text-white shadow-xs'
+                                : 'text-slate-500 dark:text-slate-400'
+                            }`}
+                          >
+                            Write
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setNotesPreviewMode(true)}
+                            className={`px-2 py-0.5 rounded font-medium ${
+                              notesPreviewMode
+                                ? 'bg-white dark:bg-[#1F242E] text-slate-900 dark:text-white shadow-xs'
+                                : 'text-slate-500 dark:text-slate-400'
+                            }`}
+                          >
+                            Preview
+                          </button>
+                        </div>
+                      </div>
+
+                      {notesPreviewMode ? (
+                        <div className="min-h-[84px] px-3 py-2.5 bg-white dark:bg-[#171A21]">
+                          {notesDraft.trim() ? (
+                            <RichTextNotes content={notesDraft} />
+                          ) : (
+                            <p className="text-xs italic text-slate-400 dark:text-slate-500">
+                              Nothing to preview yet.
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <textarea
+                          ref={notesTextareaRef}
+                          value={notesDraft}
+                          onChange={(e) => {
+                            setNotesDraft(e.target.value);
+                            if (notesError) setNotesError(null);
+                          }}
+                          rows={3}
+                          maxLength={MAX_PRESET_NOTES_LENGTH}
+                          aria-label={`Rich-text notes for ${preset.name}`}
+                          placeholder="Add notes using **bold**, *italic*, `code`, - bullet lists, or [links](https://...)"
+                          className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#171A21] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none resize-y min-h-[84px]"
+                        />
+                      )}
+
+                      <div className="px-2.5 py-2 border-t border-slate-200 dark:border-[#232730] flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                          {notesError ? (
+                            <span role="alert" className="font-sans font-medium text-red-600 dark:text-red-400">
+                              {notesError}
+                            </span>
+                          ) : (
+                            `${notesDraft.length}/${MAX_PRESET_NOTES_LENGTH}`
+                          )}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={cancelNotesEdit}
+                            className="h-7 px-2.5 text-xs font-medium rounded-md border border-slate-200 dark:border-[#2B303C] text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="submit"
+                            className="h-7 px-3 text-xs font-semibold rounded-md bg-[#D9480F] hover:bg-[#C2410C] text-white transition-colors"
+                          >
+                            Save Notes
+                          </button>
+                        </div>
+                      </div>
+                    </form>
+                  )}
 
                   {/* Expandable Raw JSON Inspection */}
                   {isExpanded && (
