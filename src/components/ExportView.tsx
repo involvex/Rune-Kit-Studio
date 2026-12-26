@@ -4,6 +4,7 @@ import { Check, Download, FileCode2, FolderOpen, Globe, Monitor, Smartphone, Tra
 import { getComponentById, RUNE_COMPONENTS } from '../data/components';
 import { CustomTokenState, KitPreset, PlatformTarget, ThemeMode } from '../types/rune';
 import { generateExportBundle, sanitizeCrateName } from '../utils/rustGenerator';
+import { CargoDependencyBuilder } from './CargoDependencyBuilder';
 import { CodeBlock } from './CodeBlock';
 
 interface ExportViewProps {
@@ -280,6 +281,13 @@ export function ExportView({
           )}
         </div>
       </div>
+
+      {/* Cargo.toml Dependency Builder */}
+      <CargoDependencyBuilder
+        componentIds={componentIds}
+        targets={targets}
+        onToggleTarget={toggleTarget}
+      />
 
       {/* Generated File Tree + Live Code Viewer */}
       <div className="grid grid-cols-1 lg:grid-cols-[270px_minmax(0,1fr)] gap-5 items-start">

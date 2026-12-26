@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowUpRight, Check, Copy, Globe, Monitor, Plus, RotateCcw, Search, Smartphone, X } from 'lucide-react';
+import { ArrowUpRight, Check, Columns3, Copy, Globe, Monitor, Plus, RotateCcw, Search, Smartphone, X } from 'lucide-react';
 import { COMPONENT_CATEGORIES, getDefaultProps, RUNE_COMPONENTS } from '../data/components';
 import { ComponentCategory, KitPreset, PlatformTarget, ThemeMode } from '../types/rune';
 import {
@@ -26,6 +26,7 @@ interface OverviewGridProps {
   onKitChange: (kit: KitPreset) => void;
   onSelectComponent: (id: string) => void;
   onToggleExport: (id: string) => void;
+  onCompareThemes: (id: string) => void;
 }
 
 export function OverviewGrid({
@@ -43,6 +44,7 @@ export function OverviewGrid({
   onKitChange,
   onSelectComponent,
   onToggleExport,
+  onCompareThemes,
 }: OverviewGridProps) {
   const [sortBy, setSortBy] = useState<SortOption>('default');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -97,21 +99,31 @@ export function OverviewGrid({
         {/* Kit Preset selector matching kit-gallery --kit */}
         <div className="flex flex-col gap-1.5 shrink-0">
           <span className="text-xs text-slate-500 dark:text-slate-400">Kit Theme Preset</span>
-          <div className="inline-flex items-center p-1 rounded-lg bg-slate-200/70 dark:bg-[#171A21]">
-            {(['neutral', 'opencode', 'palette'] as KitPreset[]).map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                onClick={() => onKitChange(preset)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md capitalize transition-colors whitespace-nowrap shrink-0 ${
-                  kit === preset
-                    ? 'bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                {preset}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center p-1 rounded-lg bg-slate-200/70 dark:bg-[#171A21]">
+              {(['neutral', 'opencode', 'palette'] as KitPreset[]).map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => onKitChange(preset)}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md capitalize transition-colors whitespace-nowrap shrink-0 ${
+                    kit === preset
+                      ? 'bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => onCompareThemes(filtered[0]?.id || 'button')}
+              className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#14171D] text-slate-700 dark:text-slate-200 hover:border-[#D9480F]/50 dark:hover:border-[#FB923C]/50 transition-colors whitespace-nowrap shrink-0"
+            >
+              <Columns3 className="w-3.5 h-3.5" />
+              <span>Compare Kits</span>
+            </button>
           </div>
         </div>
       </div>
@@ -299,6 +311,18 @@ export function OverviewGrid({
                       {comp.modulePath}
                     </span>
                     <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onCompareThemes(comp.id);
+                        }}
+                        aria-label={`Compare themes for ${comp.name}`}
+                        title={`Compare kits on ${comp.name}`}
+                        className="inline-flex items-center justify-center w-6 h-6 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 rounded-md transition-colors"
+                      >
+                        <Columns3 className="w-3.5 h-3.5" />
+                      </button>
                       <button
                         type="button"
                         onClick={(e) => handleQuickCopy(e, comp.id)}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Check, Code2, ExternalLink, Monitor, Plus, RotateCcw, Smartphone, Globe } from 'lucide-react';
+import { ArrowLeft, Check, Code2, Columns3, ExternalLink, Monitor, Plus, RotateCcw, Smartphone, Globe } from 'lucide-react';
 import { getDefaultProps } from '../data/components';
 import { ComponentDoc, KitPreset, PlatformTarget, ThemeMode } from '../types/rune';
 import {
@@ -21,6 +21,7 @@ interface ComponentDetailProps {
   onPlatformChange: (platform: PlatformTarget) => void;
   onToggleExport: (id: string) => void;
   onOpenPlayground: (componentId: string, code: string) => void;
+  onCompareThemes: (componentId: string, props: Record<string, string | boolean | number>) => void;
   onBackToAll: () => void;
 }
 
@@ -37,6 +38,7 @@ export function ComponentDetail({
   onPlatformChange,
   onToggleExport,
   onOpenPlayground,
+  onCompareThemes,
   onBackToAll,
 }: ComponentDetailProps) {
   const [propValues, setPropValues] = useState<Record<string, string | boolean | number>>(() =>
@@ -223,6 +225,15 @@ export function ComponentDetail({
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            onClick={() => onCompareThemes(component.id, propValues)}
+            className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#14171D] text-slate-700 dark:text-slate-200 hover:border-[#D9480F]/50 dark:hover:border-[#FB923C]/50 transition-colors whitespace-nowrap shrink-0"
+          >
+            <Columns3 className="w-3.5 h-3.5" />
+            <span>Compare Kits</span>
+          </button>
         </div>
       </div>
 

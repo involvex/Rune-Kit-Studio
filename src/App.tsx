@@ -8,6 +8,7 @@ import { ShortcutsModal } from './components/ShortcutsModal';
 import { Sidebar } from './components/Sidebar';
 import { TemplatesView } from './components/TemplatesView';
 import { TestingView } from './components/TestingView';
+import { ThemeCompareModal } from './components/ThemeCompareModal';
 import { TokensView } from './components/TokensView';
 import { getComponentById, RUNE_COMPONENTS } from './data/components';
 import { DEFAULT_CUSTOM_TOKENS } from './data/tokens';
@@ -87,6 +88,11 @@ export default function App() {
   const [tokens, setTokens] = useState<CustomTokenState>(loadInitialTokens);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [compareState, setCompareState] = useState<{
+    open: boolean;
+    componentId: string;
+    props: Record<string, string | boolean | number> | null;
+  }>({ open: false, componentId: 'button', props: null });
 
   // Sync theme class on <html> for Tailwind v4 @custom-variant dark
   useEffect(() => {
@@ -194,6 +200,13 @@ export default function App() {
     setSearch('');
     setCategoryFilter('All');
     setPlatformFilter('all');
+  };
+
+  const handleOpenCompare = (
+    componentId: string,
+    props?: Record<string, string | boolean | number>
+  ) => {
+    setCompareState({ open: true, componentId, props: props ?? null });
   };
 
   const selectedDoc = selectedId ? getComponentById(selectedId) : undefined;
@@ -350,6 +363,7 @@ export default function App() {
               onKitChange={setKit}
               onSelectComponent={handleSelectComponent}
               onToggleExport={toggleExportComponent}
+              onCompareThemes={(id) => handleOpenCompare(id)}
             />
           )}
 
@@ -365,6 +379,7 @@ export default function App() {
               onPlatformChange={setPlatform}
               onToggleExport={toggleExportComponent}
               onOpenPlayground={handleOpenPlayground}
+              onCompareThemes={(id, props) => handleOpenCompare(id, props)}
               onBackToAll={() => handleSelectComponent(null)}
             />
           )}
@@ -430,6 +445,18 @@ export default function App() {
           window.scrollTo({ top: 0, behavior: 'auto' });
         }}
         onToggleTheme={toggleTheme}
+      />
+
+      <ThemeCompareModal
+        open={compareState.open}
+        componentId={compareState.componentId}
+        initialProps={compareState.props}
+        activeKit={kit}
+        studioTheme={theme}
+        platform={platform}
+        accentHex={tokens.accentHex}
+        onClose={() => setCompareState((prev) => ({ ...prev, open: false }))}
+        onApplyKit={setKit}
       />
     </div>
   );
