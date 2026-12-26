@@ -13,11 +13,17 @@
     scroll-behavior: smooth;
   }
 
-  h1, h2, h3, .font-display {
+  h1,
+  h2,
+  h3,
+  .font-display {
     font-family: var(--font-display);
   }
 
-  code, pre, kbd, .font-mono {
+  code,
+  pre,
+  kbd,
+  .font-mono {
     font-family: var(--font-mono);
   }
 
@@ -61,17 +67,25 @@
 
 /* Subtle dot grid for preview canvas stage */
 .preview-stage-grid {
-  background-image: radial-gradient(rgba(15, 23, 42, 0.075) 1px, transparent 1px);
+  background-image: radial-gradient(
+    rgba(15, 23, 42, 0.075) 1px,
+    transparent 1px
+  );
   background-size: 16px 16px;
 }
 
 .dark .preview-stage-grid {
-  background-image: radial-gradient(rgba(226, 232, 240, 0.07) 1px, transparent 1px);
+  background-image: radial-gradient(
+    rgba(226, 232, 240, 0.07) 1px,
+    transparent 1px
+  );
   background-size: 16px 16px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after {
+  *,
+  ::before,
+  ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

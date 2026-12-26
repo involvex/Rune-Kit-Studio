@@ -1,14 +1,21 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Globe, Monitor, RefreshCw, Smartphone } from 'lucide-react';
-import { PlatformTarget } from '../types/rune';
+import { useEffect, useMemo, useState } from "react";
+import {
+  Check,
+  Copy,
+  Globe,
+  Monitor,
+  RefreshCw,
+  Smartphone,
+} from "lucide-react";
+import { PlatformTarget } from "../types/rune";
 import {
   buildCargoDependencies,
   DependencyFormat,
   DependencySource,
   deriveFeaturesFromComponents,
   RUNE_KIT_FEATURES,
-} from '../utils/cargoBuilder';
-import { CodeBlock } from './CodeBlock';
+} from "../utils/cargoBuilder";
+import { CodeBlock } from "./CodeBlock";
 
 interface CargoDependencyBuilderProps {
   componentIds: string[];
@@ -21,13 +28,17 @@ export function CargoDependencyBuilder({
   targets,
   onToggleTarget,
 }: CargoDependencyBuilderProps) {
-  const autoFeatures = useMemo(() => deriveFeaturesFromComponents(componentIds), [componentIds]);
+  const autoFeatures = useMemo(
+    () => deriveFeaturesFromComponents(componentIds),
+    [componentIds],
+  );
 
-  const [source, setSource] = useState<DependencySource>('git');
-  const [format, setFormat] = useState<DependencyFormat>('crate');
-  const [gitBranch, setGitBranch] = useState('dev');
-  const [localPathPrefix, setLocalPathPrefix] = useState('../rune');
-  const [selectedFeatures, setSelectedFeatures] = useState<string[]>(autoFeatures);
+  const [source, setSource] = useState<DependencySource>("git");
+  const [format, setFormat] = useState<DependencyFormat>("crate");
+  const [gitBranch, setGitBranch] = useState("dev");
+  const [localPathPrefix, setLocalPathPrefix] = useState("../rune");
+  const [selectedFeatures, setSelectedFeatures] =
+    useState<string[]>(autoFeatures);
   const [includeTargetHelpers, setIncludeTargetHelpers] = useState(true);
   const [includeDefaultFeatures, setIncludeDefaultFeatures] = useState(true);
   const [copiedQuick, setCopiedQuick] = useState(false);
@@ -35,7 +46,7 @@ export function CargoDependencyBuilder({
   // Sync automatically whenever the user updates their export queue
   useEffect(() => {
     setSelectedFeatures(autoFeatures);
-  }, [autoFeatures.join(',')]);
+  }, [autoFeatures.join(",")]);
 
   const result = useMemo(
     () =>
@@ -49,12 +60,21 @@ export function CargoDependencyBuilder({
         includeTargetHelpers,
         includeDefaultFeatures,
       }),
-    [source, format, targets, selectedFeatures, gitBranch, localPathPrefix, includeTargetHelpers, includeDefaultFeatures]
+    [
+      source,
+      format,
+      targets,
+      selectedFeatures,
+      gitBranch,
+      localPathPrefix,
+      includeTargetHelpers,
+      includeDefaultFeatures,
+    ],
   );
 
   const toggleFeature = (feat: string) => {
     setSelectedFeatures((prev) =>
-      prev.includes(feat) ? prev.filter((f) => f !== feat) : [...prev, feat]
+      prev.includes(feat) ? prev.filter((f) => f !== feat) : [...prev, feat],
     );
   };
 
@@ -62,20 +82,20 @@ export function CargoDependencyBuilder({
     try {
       await navigator.clipboard.writeText(result.toml);
     } catch {
-      const area = document.createElement('textarea');
+      const area = document.createElement("textarea");
       area.value = result.toml;
-      area.style.position = 'fixed';
-      area.style.opacity = '0';
+      area.style.position = "fixed";
+      area.style.opacity = "0";
       document.body.appendChild(area);
       area.select();
-      document.execCommand('copy');
+      document.execCommand("copy");
       document.body.removeChild(area);
     }
     setCopiedQuick(true);
     window.setTimeout(() => setCopiedQuick(false), 1800);
   };
 
-  const effectiveSourceDisabled = format === 'workspace-root';
+  const effectiveSourceDisabled = format === "workspace-root";
 
   return (
     <section
@@ -92,7 +112,12 @@ export function CargoDependencyBuilder({
             Cargo.toml Dependency Builder
           </h2>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            Configure exact <code className="font-mono text-slate-700 dark:text-slate-300">rune-kit</code> workspace dependencies for Desktop, Android, and Web and copy directly into your manifest.
+            Configure exact{" "}
+            <code className="font-mono text-slate-700 dark:text-slate-300">
+              rune-kit
+            </code>{" "}
+            workspace dependencies for Desktop, Android, and Web and copy
+            directly into your manifest.
           </p>
         </div>
         <button
@@ -100,12 +125,16 @@ export function CargoDependencyBuilder({
           onClick={handleCopySnippet}
           className={`inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
             copiedQuick
-              ? 'bg-emerald-600 text-white'
-              : 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 hover:opacity-90'
+              ? "bg-emerald-600 text-white"
+              : "bg-slate-900 text-white dark:bg-white dark:text-slate-950 hover:opacity-90"
           }`}
         >
-          {copiedQuick ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-          <span>{copiedQuick ? 'Copied TOML' : 'Copy Dependencies'}</span>
+          {copiedQuick ? (
+            <Check className="w-3.5 h-3.5" />
+          ) : (
+            <Copy className="w-3.5 h-3.5" />
+          )}
+          <span>{copiedQuick ? "Copied TOML" : "Copy Dependencies"}</span>
         </button>
       </div>
 
@@ -123,23 +152,25 @@ export function CargoDependencyBuilder({
               aria-label="Manifest format"
               className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-[#171A21]"
             >
-              {([
-                { id: 'crate', label: '[dependencies]' },
-                { id: 'workspace-root', label: '[workspace.deps]' },
-              ] as const).map((opt) => (
+              {(
+                [
+                  { id: "crate", label: "[dependencies]" },
+                  { id: "workspace-root", label: "[workspace.deps]" },
+                ] as const
+              ).map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => {
                     setFormat(opt.id);
-                    if (opt.id === 'workspace-root' && source === 'workspace') {
-                      setSource('git');
+                    if (opt.id === "workspace-root" && source === "workspace") {
+                      setSource("git");
                     }
                   }}
                   className={`py-1.5 px-2 text-xs font-mono font-medium rounded-md transition-colors whitespace-nowrap ${
                     format === opt.id
-                      ? 'bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-sm'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      ? "bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-sm"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                   }`}
                 >
                   {opt.label}
@@ -158,12 +189,15 @@ export function CargoDependencyBuilder({
               aria-label="Dependency source"
               className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-[#171A21]"
             >
-              {([
-                { id: 'git', label: 'Git' },
-                { id: 'path', label: 'Local path' },
-                { id: 'workspace', label: 'Workspace' },
-              ] as const).map((opt) => {
-                const disabled = effectiveSourceDisabled && opt.id === 'workspace';
+              {(
+                [
+                  { id: "git", label: "Git" },
+                  { id: "path", label: "Local path" },
+                  { id: "workspace", label: "Workspace" },
+                ] as const
+              ).map((opt) => {
+                const disabled =
+                  effectiveSourceDisabled && opt.id === "workspace";
                 return (
                   <button
                     key={opt.id}
@@ -172,8 +206,8 @@ export function CargoDependencyBuilder({
                     onClick={() => setSource(opt.id)}
                     className={`py-1.5 px-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed ${
                       source === opt.id
-                        ? 'bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-sm'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        ? "bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-sm"
+                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                     }`}
                   >
                     {opt.label}
@@ -182,9 +216,12 @@ export function CargoDependencyBuilder({
               })}
             </div>
 
-            {source === 'git' && (
+            {source === "git" && (
               <div className="flex items-center gap-2 pt-1">
-                <label htmlFor="cargo-branch" className="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                <label
+                  htmlFor="cargo-branch"
+                  className="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap"
+                >
                   Branch
                 </label>
                 <input
@@ -198,9 +235,12 @@ export function CargoDependencyBuilder({
               </div>
             )}
 
-            {source === 'path' && (
+            {source === "path" && (
               <div className="flex items-center gap-2 pt-1">
-                <label htmlFor="cargo-path" className="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                <label
+                  htmlFor="cargo-path"
+                  className="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap"
+                >
                   Repo path
                 </label>
                 <input
@@ -221,11 +261,13 @@ export function CargoDependencyBuilder({
               Target Platforms
             </span>
             <div className="flex flex-wrap gap-1.5">
-              {([
-                { id: 'desktop', label: 'Desktop', Icon: Monitor },
-                { id: 'android', label: 'Android', Icon: Smartphone },
-                { id: 'web', label: 'Web', Icon: Globe },
-              ] as const).map(({ id, label, Icon }) => {
+              {(
+                [
+                  { id: "desktop", label: "Desktop", Icon: Monitor },
+                  { id: "android", label: "Android", Icon: Smartphone },
+                  { id: "web", label: "Web", Icon: Globe },
+                ] as const
+              ).map(({ id, label, Icon }) => {
                 const active = targets.includes(id);
                 return (
                   <button
@@ -235,8 +277,8 @@ export function CargoDependencyBuilder({
                     aria-pressed={active}
                     className={`inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${
                       active
-                        ? 'border-[#D9480F]/50 bg-[#D9480F]/8 dark:bg-[#FB923C]/12 text-[#C2410C] dark:text-[#FDBA74]'
-                        : 'border-slate-200 dark:border-[#2B303C] text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/[0.03]'
+                        ? "border-[#D9480F]/50 bg-[#D9480F]/8 dark:bg-[#FB923C]/12 text-[#C2410C] dark:text-[#FDBA74]"
+                        : "border-slate-200 dark:border-[#2B303C] text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-white/[0.03]"
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -275,15 +317,15 @@ export function CargoDependencyBuilder({
                     title={feat.description}
                     className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-md border text-left transition-colors ${
                       checked
-                        ? 'border-[#D9480F]/50 bg-[#D9480F]/6 dark:bg-[#FB923C]/10'
-                        : 'border-slate-200 dark:border-[#232730] hover:bg-slate-50 dark:hover:bg-white/[0.03]'
+                        ? "border-[#D9480F]/50 bg-[#D9480F]/6 dark:bg-[#FB923C]/10"
+                        : "border-slate-200 dark:border-[#232730] hover:bg-slate-50 dark:hover:bg-white/[0.03]"
                     }`}
                   >
                     <span className="font-mono text-xs text-slate-900 dark:text-slate-100">
                       {feat.label}
                     </span>
                     <span className="text-[10.5px] font-mono text-slate-400">
-                      {checked ? (fromQueue ? 'auto' : 'on') : 'off'}
+                      {checked ? (fromQueue ? "auto" : "on") : "off"}
                     </span>
                   </button>
                 );
@@ -319,16 +361,19 @@ export function CargoDependencyBuilder({
           <CodeBlock
             code={result.toml}
             language="toml"
-            title={format === 'workspace-root' ? 'Cargo.toml (workspace root)' : 'Cargo.toml (dependencies)'}
+            title={
+              format === "workspace-root"
+                ? "Cargo.toml (workspace root)"
+                : "Cargo.toml (dependencies)"
+            }
             fileName="Cargo.deps.toml"
             showLineNumbers={false}
           />
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+            <span>Targets: {result.targetSections.join(" · ")}</span>
             <span>
-              Targets: {result.targetSections.join(' · ')}
-            </span>
-            <span>
-              {result.depCount} dependencies · {selectedFeatures.length} {selectedFeatures.length === 1 ? 'feature' : 'features'}
+              {result.depCount} dependencies · {selectedFeatures.length}{" "}
+              {selectedFeatures.length === 1 ? "feature" : "features"}
             </span>
           </div>
         </div>

@@ -1,5 +1,14 @@
-import { type ChangeEvent, type DragEvent, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
-import JSZip from 'jszip';
+import {
+  type ChangeEvent,
+  type DragEvent,
+  type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import JSZip from "jszip";
 import {
   Archive,
   Bold,
@@ -21,9 +30,9 @@ import {
   Trash2,
   Upload,
   X,
-} from 'lucide-react';
-import { getComponentById } from '../data/components';
-import { CustomTokenState, PlatformTarget, ThemeMode } from '../types/rune';
+} from "lucide-react";
+import { getComponentById } from "../data/components";
+import { CustomTokenState, PlatformTarget, ThemeMode } from "../types/rune";
 import {
   collectUniquePresetTags,
   computePresetLibraryStats,
@@ -42,9 +51,9 @@ import {
   serializePresetJson,
   serializePresetLibraryJson,
   slugifyPresetName,
-} from '../utils/exportPresets';
-import { generateExportBundle } from '../utils/rustGenerator';
-import { RichTextNotes } from './RichTextNotes';
+} from "../utils/exportPresets";
+import { generateExportBundle } from "../utils/rustGenerator";
+import { RichTextNotes } from "./RichTextNotes";
 
 interface PresetManagerDrawerProps {
   open: boolean;
@@ -53,65 +62,85 @@ interface PresetManagerDrawerProps {
   tokens: CustomTokenState;
   onClose: () => void;
   onRestorePreset: (preset: ExportPreset) => void;
-  onRenamePreset: (id: string, nextName: string) => { ok: true } | { ok: false; error: string };
-  onUpdateNotes: (id: string, notes: string) => { ok: true } | { ok: false; error: string };
-  onAddTag: (id: string, label: string, color: PresetTagColor) => { ok: true } | { ok: false; error: string };
+  onRenamePreset: (
+    id: string,
+    nextName: string,
+  ) => { ok: true } | { ok: false; error: string };
+  onUpdateNotes: (
+    id: string,
+    notes: string,
+  ) => { ok: true } | { ok: false; error: string };
+  onAddTag: (
+    id: string,
+    label: string,
+    color: PresetTagColor,
+  ) => { ok: true } | { ok: false; error: string };
   onRemoveTag: (id: string, label: string) => void;
-  onReorderPreset: (sourceId: string, targetId: string, position: 'before' | 'after') => void;
+  onReorderPreset: (
+    sourceId: string,
+    targetId: string,
+    position: "before" | "after",
+  ) => void;
   onDeletePreset: (preset: ExportPreset) => void;
   onUndoDelete?: () => void;
   canUndoDelete?: boolean;
-  onImportFile: (file: File) => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
+  onImportFile: (
+    file: File,
+  ) => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
 }
 
-const PRESET_DRAG_MIME = 'application/x-runekit-preset-id';
+const PRESET_DRAG_MIME = "application/x-runekit-preset-id";
 
 const TARGET_BADGE: Record<PlatformTarget, string> = {
-  desktop: 'D',
-  android: 'A',
-  web: 'W',
+  desktop: "D",
+  android: "A",
+  web: "W",
 };
 
 const TARGET_LABEL: Record<PlatformTarget, string> = {
-  desktop: 'Desktop',
-  android: 'Android',
-  web: 'Web (Wasm)',
+  desktop: "Desktop",
+  android: "Android",
+  web: "Web (Wasm)",
 };
 
 const FILTER_TAGS: { id: PresetFilterTag; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'multi-platform', label: 'Multi-Platform' },
-  { id: 'single-target', label: 'Single-Target' },
-  { id: 'desktop', label: 'Desktop' },
-  { id: 'android', label: 'Android' },
-  { id: 'web', label: 'Web' },
+  { id: "all", label: "All" },
+  { id: "multi-platform", label: "Multi-Platform" },
+  { id: "single-target", label: "Single-Target" },
+  { id: "desktop", label: "Desktop" },
+  { id: "android", label: "Android" },
+  { id: "web", label: "Web" },
 ];
 
 function formatTargetsCompact(targets: PlatformTarget[]): string {
-  return targets.map((t) => TARGET_BADGE[t]).join('/');
+  return targets.map((t) => TARGET_BADGE[t]).join("/");
 }
 
 function formatTargetsFull(targets: PlatformTarget[]): string {
-  return targets.map((t) => TARGET_LABEL[t]).join(', ');
+  return targets.map((t) => TARGET_LABEL[t]).join(", ");
 }
 
 function formatComponentPreview(componentIds: string[]): string {
-  if (componentIds.length === 0) return 'None queued';
+  if (componentIds.length === 0) return "None queued";
   const names = componentIds.map((id) => getComponentById(id)?.name ?? id);
-  if (names.length <= 5) return names.join(', ');
-  return `${names.slice(0, 5).join(', ')} +${names.length - 5} more`;
+  if (names.length <= 5) return names.join(", ");
+  return `${names.slice(0, 5).join(", ")} +${names.length - 5} more`;
 }
 
 function formatSavedDate(iso: string): string {
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 }
 
 function triggerJsonDownload(fileName: string, content: string): void {
-  const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+  const blob = new Blob([content], { type: "application/json;charset=utf-8" });
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
+  const a = document.createElement("a");
   a.href = url;
   a.download = fileName;
   a.click();
@@ -122,13 +151,13 @@ async function copyText(text: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(text);
   } catch {
-    const area = document.createElement('textarea');
+    const area = document.createElement("textarea");
     area.value = text;
-    area.style.position = 'fixed';
-    area.style.opacity = '0';
+    area.style.position = "fixed";
+    area.style.opacity = "0";
     document.body.appendChild(area);
     area.select();
-    document.execCommand('copy');
+    document.execCommand("copy");
     document.body.removeChild(area);
   }
 }
@@ -150,32 +179,44 @@ export function PresetManagerDrawer({
   canUndoDelete = false,
   onImportFile,
 }: PresetManagerDrawerProps) {
-  const [search, setSearch] = useState('');
-  const [activeTag, setActiveTag] = useState<PresetFilterTag>('all');
-  const [activeCustomLabel, setActiveCustomLabel] = useState<string | null>(null);
-  const [sortMode, setSortMode] = useState<PresetSortMode>('custom');
+  const [search, setSearch] = useState("");
+  const [activeTag, setActiveTag] = useState<PresetFilterTag>("all");
+  const [activeCustomLabel, setActiveCustomLabel] = useState<string | null>(
+    null,
+  );
+  const [sortMode, setSortMode] = useState<PresetSortMode>("custom");
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingName, setEditingName] = useState('');
+  const [editingName, setEditingName] = useState("");
   const [renameError, setRenameError] = useState<string | null>(null);
   const [notesEditingId, setNotesEditingId] = useState<string | null>(null);
-  const [notesDraft, setNotesDraft] = useState('');
+  const [notesDraft, setNotesDraft] = useState("");
   const [notesPreviewMode, setNotesPreviewMode] = useState(false);
   const [notesError, setNotesError] = useState<string | null>(null);
   const [tagEditingId, setTagEditingId] = useState<string | null>(null);
-  const [tagDraftLabel, setTagDraftLabel] = useState('');
-  const [tagDraftColor, setTagDraftColor] = useState<PresetTagColor>('orange');
+  const [tagDraftLabel, setTagDraftLabel] = useState("");
+  const [tagDraftColor, setTagDraftColor] = useState<PresetTagColor>("orange");
   const [tagError, setTagError] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [batchProgress, setBatchProgress] = useState<{ current: number; total: number } | null>(null);
+  const [batchProgress, setBatchProgress] = useState<{
+    current: number;
+    total: number;
+  } | null>(null);
   const [exportingZipId, setExportingZipId] = useState<string | null>(null);
   const [exportedZipId, setExportedZipId] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{ type: 'error' | 'success'; message: string; allowUndo?: boolean } | null>(null);
+  const [feedback, setFeedback] = useState<{
+    type: "error" | "success";
+    message: string;
+    allowUndo?: boolean;
+  } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [draggedPresetId, setDraggedPresetId] = useState<string | null>(null);
-  const [dropTarget, setDropTarget] = useState<{ id: string; position: 'before' | 'after' } | null>(null);
+  const [dropTarget, setDropTarget] = useState<{
+    id: string;
+    position: "before" | "after";
+  } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -187,8 +228,14 @@ export function PresetManagerDrawer({
   const handleRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const tagCounts = useMemo(() => countPresetsByTag(presets), [presets]);
-  const libraryStats = useMemo(() => computePresetLibraryStats(presets), [presets]);
-  const uniqueCustomTags = useMemo(() => collectUniquePresetTags(presets), [presets]);
+  const libraryStats = useMemo(
+    () => computePresetLibraryStats(presets),
+    [presets],
+  );
+  const uniqueCustomTags = useMemo(
+    () => collectUniquePresetTags(presets),
+    [presets],
+  );
   const filteredPresets = useMemo(
     () =>
       filterAndSortPresets(presets, {
@@ -197,14 +244,16 @@ export function PresetManagerDrawer({
         customLabel: activeCustomLabel,
         sort: sortMode,
       }),
-    [presets, search, activeTag, activeCustomLabel, sortMode]
+    [presets, search, activeTag, activeCustomLabel, sortMode],
   );
 
   // Clear activeCustomLabel if all presets carrying it were removed
   useEffect(() => {
     if (
       activeCustomLabel &&
-      !uniqueCustomTags.some((t) => t.label.toLowerCase() === activeCustomLabel.toLowerCase())
+      !uniqueCustomTags.some(
+        (t) => t.label.toLowerCase() === activeCustomLabel.toLowerCase(),
+      )
     ) {
       setActiveCustomLabel(null);
     }
@@ -217,10 +266,11 @@ export function PresetManagerDrawer({
   }, [tagEditingId]);
   const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const allFilteredSelected =
-    filteredPresets.length > 0 && filteredPresets.every((p) => selectedIdSet.has(p.id));
+    filteredPresets.length > 0 &&
+    filteredPresets.every((p) => selectedIdSet.has(p.id));
   const selectedPresets = useMemo(
     () => presets.filter((p) => selectedIdSet.has(p.id)),
-    [presets, selectedIdSet]
+    [presets, selectedIdSet],
   );
 
   // Prune selection if presets are deleted
@@ -249,7 +299,7 @@ export function PresetManagerDrawer({
       return;
     }
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         if (editingId) {
           e.preventDefault();
           setEditingId(null);
@@ -263,17 +313,20 @@ export function PresetManagerDrawer({
           setNotesEditingId(null);
           setNotesError(null);
           setNotesPreviewMode(false);
-        } else if (search && document.activeElement === searchInputRef.current) {
+        } else if (
+          search &&
+          document.activeElement === searchInputRef.current
+        ) {
           e.preventDefault();
-          setSearch('');
+          setSearch("");
         } else {
           e.preventDefault();
           onClose();
         }
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, editingId, tagEditingId, notesEditingId, search, onClose]);
 
   useEffect(() => {
@@ -293,7 +346,7 @@ export function PresetManagerDrawer({
 
   const startNotesEdit = (preset: ExportPreset) => {
     setNotesEditingId(preset.id);
-    setNotesDraft(preset.notes ?? '');
+    setNotesDraft(preset.notes ?? "");
     setNotesPreviewMode(false);
     setNotesError(null);
     setFeedback(null);
@@ -301,45 +354,49 @@ export function PresetManagerDrawer({
 
   const cancelNotesEdit = () => {
     setNotesEditingId(null);
-    setNotesDraft('');
+    setNotesDraft("");
     setNotesPreviewMode(false);
     setNotesError(null);
   };
 
-  const applyNotesFormat = (kind: 'bold' | 'italic' | 'code' | 'list' | 'link') => {
+  const applyNotesFormat = (
+    kind: "bold" | "italic" | "code" | "list" | "link",
+  ) => {
     const el = notesTextareaRef.current;
     const start = el ? el.selectionStart : notesDraft.length;
     const end = el ? el.selectionEnd : notesDraft.length;
     const selected = notesDraft.slice(start, end);
-    let insertion = '';
+    let insertion = "";
     let cursorOffset = 0;
 
-    if (kind === 'bold') {
-      const inner = selected || 'bold text';
+    if (kind === "bold") {
+      const inner = selected || "bold text";
       insertion = `**${inner}**`;
       cursorOffset = insertion.length;
-    } else if (kind === 'italic') {
-      const inner = selected || 'italic text';
+    } else if (kind === "italic") {
+      const inner = selected || "italic text";
       insertion = `*${inner}*`;
       cursorOffset = insertion.length;
-    } else if (kind === 'code') {
-      const inner = selected || 'rune-kit';
+    } else if (kind === "code") {
+      const inner = selected || "rune-kit";
       insertion = `\`${inner}\``;
       cursorOffset = insertion.length;
-    } else if (kind === 'list') {
-      const linePrefix = start > 0 && notesDraft[start - 1] !== '\n' ? '\n- ' : '- ';
-      insertion = `${linePrefix}${selected || 'Note item'}`;
+    } else if (kind === "list") {
+      const linePrefix =
+        start > 0 && notesDraft[start - 1] !== "\n" ? "\n- " : "- ";
+      insertion = `${linePrefix}${selected || "Note item"}`;
       cursorOffset = insertion.length;
     } else {
-      const label = selected || 'Rune Docs';
+      const label = selected || "Rune Docs";
       insertion = `[${label}](https://github.com/anomalyco/rune)`;
       cursorOffset = insertion.length;
     }
 
-    const next = `${notesDraft.slice(0, start)}${insertion}${notesDraft.slice(end)}`.slice(
-      0,
-      MAX_PRESET_NOTES_LENGTH
-    );
+    const next =
+      `${notesDraft.slice(0, start)}${insertion}${notesDraft.slice(end)}`.slice(
+        0,
+        MAX_PRESET_NOTES_LENGTH,
+      );
     setNotesDraft(next);
     setNotesPreviewMode(false);
     window.requestAnimationFrame(() => {
@@ -363,7 +420,7 @@ export function PresetManagerDrawer({
     setNotesPreviewMode(false);
     setNotesError(null);
     setFeedback({
-      type: 'success',
+      type: "success",
       message: hadText
         ? `Saved notes for "${preset.name}".`
         : `Cleared notes for "${preset.name}".`,
@@ -379,7 +436,7 @@ export function PresetManagerDrawer({
 
   const cancelRename = () => {
     setEditingId(null);
-    setEditingName('');
+    setEditingName("");
     setRenameError(null);
   };
 
@@ -393,7 +450,10 @@ export function PresetManagerDrawer({
     const trimmed = editingName.trim();
     setEditingId(null);
     setRenameError(null);
-    setFeedback({ type: 'success', message: `Renamed preset to "${trimmed}".` });
+    setFeedback({
+      type: "success",
+      message: `Renamed preset to "${trimmed}".`,
+    });
   };
 
   const handleDelete = (preset: ExportPreset) => {
@@ -401,7 +461,7 @@ export function PresetManagerDrawer({
     if (expandedId === preset.id) setExpandedId(null);
     onDeletePreset(preset);
     setFeedback({
-      type: 'success',
+      type: "success",
       message: `Deleted "${preset.name}".`,
       allowUndo: true,
     });
@@ -417,35 +477,39 @@ export function PresetManagerDrawer({
 
   const handleExportAll = () => {
     if (presets.length === 0) return;
-    triggerJsonDownload('runekit-presets.json', serializePresetLibraryJson(presets));
+    triggerJsonDownload(
+      "runekit-presets.json",
+      serializePresetLibraryJson(presets),
+    );
     setFeedback({
-      type: 'success',
-      message: `Exported ${presets.length} preset${presets.length === 1 ? '' : 's'} to runekit-presets.json.`,
+      type: "success",
+      message: `Exported ${presets.length} preset${presets.length === 1 ? "" : "s"} to runekit-presets.json.`,
     });
   };
 
   const handleIncomingFile = async (file: File) => {
     const result = await onImportFile(file);
     if (result.ok) {
-      setFeedback({ type: 'success', message: result.message });
+      setFeedback({ type: "success", message: result.message });
     } else {
-      setFeedback({ type: 'error', message: result.error });
+      setFeedback({ type: "error", message: result.error });
     }
   };
 
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    event.target.value = '';
+    event.target.value = "";
     if (!file) return;
     await handleIncomingFile(file);
   };
 
   const isPresetDragEvent = (e: DragEvent<HTMLElement>): boolean =>
-    Boolean(draggedPresetIdRef.current) || e.dataTransfer.types.includes(PRESET_DRAG_MIME);
+    Boolean(draggedPresetIdRef.current) ||
+    e.dataTransfer.types.includes(PRESET_DRAG_MIME);
 
   const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
     if (isPresetDragEvent(e)) return;
-    if (!e.dataTransfer.types.includes('Files')) return;
+    if (!e.dataTransfer.types.includes("Files")) return;
     e.preventDefault();
     if (!isDragging) setIsDragging(true);
   };
@@ -463,9 +527,12 @@ export function PresetManagerDrawer({
     setDropTarget(null);
   };
 
-  const canReorder = sortMode === 'custom' && filteredPresets.length >= 2;
+  const canReorder = sortMode === "custom" && filteredPresets.length >= 2;
 
-  const handlePresetDragStart = (e: DragEvent<HTMLButtonElement>, preset: ExportPreset) => {
+  const handlePresetDragStart = (
+    e: DragEvent<HTMLButtonElement>,
+    preset: ExportPreset,
+  ) => {
     if (!canReorder) {
       e.preventDefault();
       return;
@@ -474,21 +541,24 @@ export function PresetManagerDrawer({
     setIsDragging(false);
     draggedPresetIdRef.current = preset.id;
     setDraggedPresetId(preset.id);
-    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData(PRESET_DRAG_MIME, preset.id);
-    e.dataTransfer.setData('text/plain', preset.name);
+    e.dataTransfer.setData("text/plain", preset.name);
 
     const cardEl = cardRefs.current[preset.id];
-    if (cardEl && typeof e.dataTransfer.setDragImage === 'function') {
+    if (cardEl && typeof e.dataTransfer.setDragImage === "function") {
       e.dataTransfer.setDragImage(cardEl, 28, 24);
     }
   };
 
-  const handlePresetDragOver = (e: DragEvent<HTMLElement>, targetPreset: ExportPreset) => {
+  const handlePresetDragOver = (
+    e: DragEvent<HTMLElement>,
+    targetPreset: ExportPreset,
+  ) => {
     if (!canReorder || !isPresetDragEvent(e)) return;
     e.preventDefault();
     e.stopPropagation();
-    e.dataTransfer.dropEffect = 'move';
+    e.dataTransfer.dropEffect = "move";
 
     const sourceId = draggedPresetIdRef.current;
     if (sourceId === targetPreset.id) {
@@ -497,27 +567,37 @@ export function PresetManagerDrawer({
     }
 
     const rect = e.currentTarget.getBoundingClientRect();
-    const position: 'before' | 'after' = e.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
-    if (!dropTarget || dropTarget.id !== targetPreset.id || dropTarget.position !== position) {
+    const position: "before" | "after" =
+      e.clientY < rect.top + rect.height / 2 ? "before" : "after";
+    if (
+      !dropTarget ||
+      dropTarget.id !== targetPreset.id ||
+      dropTarget.position !== position
+    ) {
       setDropTarget({ id: targetPreset.id, position });
     }
   };
 
-  const handlePresetDrop = (e: DragEvent<HTMLElement>, targetPreset: ExportPreset) => {
-    const sourceId = draggedPresetIdRef.current || e.dataTransfer.getData(PRESET_DRAG_MIME);
+  const handlePresetDrop = (
+    e: DragEvent<HTMLElement>,
+    targetPreset: ExportPreset,
+  ) => {
+    const sourceId =
+      draggedPresetIdRef.current || e.dataTransfer.getData(PRESET_DRAG_MIME);
     if (!sourceId) return;
     e.preventDefault();
     e.stopPropagation();
 
     if (canReorder && sourceId !== targetPreset.id) {
       const rect = e.currentTarget.getBoundingClientRect();
-      const position: 'before' | 'after' = e.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
+      const position: "before" | "after" =
+        e.clientY < rect.top + rect.height / 2 ? "before" : "after";
       const sourcePreset = presets.find((p) => p.id === sourceId);
       onReorderPreset(sourceId, targetPreset.id, position);
       if (sourcePreset) {
         setFeedback({
-          type: 'success',
-          message: `Moved "${sourcePreset.name}" ${position === 'before' ? 'above' : 'below'} "${targetPreset.name}".`,
+          type: "success",
+          message: `Moved "${sourcePreset.name}" ${position === "before" ? "above" : "below"} "${targetPreset.name}".`,
         });
       }
     }
@@ -527,44 +607,53 @@ export function PresetManagerDrawer({
   const handlePresetKeyReorder = (
     e: ReactKeyboardEvent<HTMLButtonElement>,
     preset: ExportPreset,
-    index: number
+    index: number,
   ) => {
-    if (e.key === 'ArrowUp') {
+    if (e.key === "ArrowUp") {
       e.preventDefault();
-      if (sortMode !== 'custom') {
-        setSortMode('custom');
+      if (sortMode !== "custom") {
+        setSortMode("custom");
         setFeedback({
-          type: 'success',
-          message: 'Switched to Custom Order — drag handles or use Arrow keys to reorder.',
+          type: "success",
+          message:
+            "Switched to Custom Order — drag handles or use Arrow keys to reorder.",
         });
         return;
       }
       if (index > 0) {
-        onReorderPreset(preset.id, filteredPresets[index - 1].id, 'before');
-        setFeedback({ type: 'success', message: `Moved "${preset.name}" up.` });
-        window.requestAnimationFrame(() => handleRefs.current[preset.id]?.focus());
+        onReorderPreset(preset.id, filteredPresets[index - 1].id, "before");
+        setFeedback({ type: "success", message: `Moved "${preset.name}" up.` });
+        window.requestAnimationFrame(() =>
+          handleRefs.current[preset.id]?.focus(),
+        );
       }
-    } else if (e.key === 'ArrowDown') {
+    } else if (e.key === "ArrowDown") {
       e.preventDefault();
-      if (sortMode !== 'custom') {
-        setSortMode('custom');
+      if (sortMode !== "custom") {
+        setSortMode("custom");
         setFeedback({
-          type: 'success',
-          message: 'Switched to Custom Order — drag handles or use Arrow keys to reorder.',
+          type: "success",
+          message:
+            "Switched to Custom Order — drag handles or use Arrow keys to reorder.",
         });
         return;
       }
       if (index < filteredPresets.length - 1) {
-        onReorderPreset(preset.id, filteredPresets[index + 1].id, 'after');
-        setFeedback({ type: 'success', message: `Moved "${preset.name}" down.` });
-        window.requestAnimationFrame(() => handleRefs.current[preset.id]?.focus());
+        onReorderPreset(preset.id, filteredPresets[index + 1].id, "after");
+        setFeedback({
+          type: "success",
+          message: `Moved "${preset.name}" down.`,
+        });
+        window.requestAnimationFrame(() =>
+          handleRefs.current[preset.id]?.focus(),
+        );
       }
     }
   };
 
   const toggleSelectPreset = (id: string) => {
     setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
 
@@ -579,7 +668,10 @@ export function PresetManagerDrawer({
     }
   };
 
-  const downloadPresetZipArchive = async (preset: ExportPreset, fileName: string): Promise<void> => {
+  const downloadPresetZipArchive = async (
+    preset: ExportPreset,
+    fileName: string,
+  ): Promise<void> => {
     const files = generateExportBundle({
       projectName: preset.projectName,
       version: preset.version,
@@ -598,12 +690,12 @@ export function PresetManagerDrawer({
     }
 
     const blob = await zip.generateAsync({
-      type: 'blob',
-      compression: 'DEFLATE',
+      type: "blob",
+      compression: "DEFLATE",
       compressionOptions: { level: 6 },
     });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = url;
     a.download = fileName;
     a.click();
@@ -620,7 +712,7 @@ export function PresetManagerDrawer({
       await downloadPresetZipArchive(preset, fileName);
       setExportedZipId(preset.id);
       setFeedback({
-        type: 'success',
+        type: "success",
         message: `Downloaded "${preset.name}" as ${fileName}.`,
       });
       window.setTimeout(() => {
@@ -628,7 +720,7 @@ export function PresetManagerDrawer({
       }, 2000);
     } catch {
       setFeedback({
-        type: 'error',
+        type: "error",
         message: `Could not export zip for "${preset.name}". Please try again.`,
       });
     } finally {
@@ -647,7 +739,10 @@ export function PresetManagerDrawer({
       for (let i = 0; i < selectedPresets.length; i += 1) {
         const preset = selectedPresets[i];
         setBatchProgress({ current: i + 1, total });
-        await downloadPresetZipArchive(preset, getBatchZipFilename(preset, usedFilenames));
+        await downloadPresetZipArchive(
+          preset,
+          getBatchZipFilename(preset, usedFilenames),
+        );
 
         if (i < selectedPresets.length - 1) {
           await new Promise((resolve) => window.setTimeout(resolve, 120));
@@ -655,13 +750,13 @@ export function PresetManagerDrawer({
       }
 
       setFeedback({
-        type: 'success',
-        message: `Downloaded ${total} separate zip bundle${total === 1 ? '' : 's'}.`,
+        type: "success",
+        message: `Downloaded ${total} separate zip bundle${total === 1 ? "" : "s"}.`,
       });
     } catch {
       setFeedback({
-        type: 'error',
-        message: 'Could not generate all zip bundles. Please try again.',
+        type: "error",
+        message: "Could not generate all zip bundles. Please try again.",
       });
     } finally {
       setBatchProgress(null);
@@ -702,8 +797,8 @@ export function PresetManagerDrawer({
         onDrop={handleDrop}
         className={`relative z-10 w-full max-w-lg h-full bg-white dark:bg-[#111318] border-l shadow-2xl flex flex-col transition-colors ${
           isDragging
-            ? 'border-[#D9480F] dark:border-[#FB923C]'
-            : 'border-slate-200 dark:border-[#232730]'
+            ? "border-[#D9480F] dark:border-[#FB923C]"
+            : "border-slate-200 dark:border-[#232730]"
         }`}
       >
         {/* Header */}
@@ -717,13 +812,14 @@ export function PresetManagerDrawer({
                 Manage Presets
               </h2>
               <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
-                {search.trim() || activeTag !== 'all' || activeCustomLabel
+                {search.trim() || activeTag !== "all" || activeCustomLabel
                   ? `Showing ${filteredPresets.length} of ${presets.length}`
                   : `${presets.length} saved`}
               </span>
             </div>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Drag handles to prioritize, rename, inspect, delete, or import JSON presets.
+              Drag handles to prioritize, rename, inspect, delete, or import
+              JSON presets.
             </p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -765,7 +861,7 @@ export function PresetManagerDrawer({
               {search && (
                 <button
                   type="button"
-                  onClick={() => setSearch('')}
+                  onClick={() => setSearch("")}
                   aria-label="Clear preset search"
                   className="absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 inline-flex items-center justify-center rounded text-slate-400 hover:text-slate-700 dark:hover:text-white"
                 >
@@ -819,13 +915,15 @@ export function PresetManagerDrawer({
                     className="mt-0.5 text-xs font-semibold text-slate-900 dark:text-white truncate leading-5"
                     title={
                       libraryStats.topPlatforms.length > 0
-                        ? `${libraryStats.topPlatforms.map((t) => TARGET_LABEL[t]).join(', ')} (${libraryStats.topPlatformCount} preset${libraryStats.topPlatformCount === 1 ? '' : 's'})`
-                        : 'No platforms'
+                        ? `${libraryStats.topPlatforms.map((t) => TARGET_LABEL[t]).join(", ")} (${libraryStats.topPlatformCount} preset${libraryStats.topPlatformCount === 1 ? "" : "s"})`
+                        : "No platforms"
                     }
                   >
                     {libraryStats.topPlatforms.length > 0
-                      ? libraryStats.topPlatforms.map((t) => (t === 'web' ? 'Web' : TARGET_LABEL[t])).join(' / ')
-                      : '—'}
+                      ? libraryStats.topPlatforms
+                          .map((t) => (t === "web" ? "Web" : TARGET_LABEL[t]))
+                          .join(" / ")
+                      : "—"}
                     {libraryStats.topPlatformCount > 0 && (
                       <span className="ml-1 text-[10px] font-normal font-mono text-slate-400 dark:text-slate-500 tabular-nums">
                         ({libraryStats.topPlatformCount})
@@ -866,14 +964,16 @@ export function PresetManagerDrawer({
                       aria-pressed={active}
                       className={`inline-flex items-center gap-1 h-6 px-2 text-[11px] font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
                         active
-                          ? 'bg-slate-900 border-slate-900 text-white dark:bg-white dark:border-white dark:text-slate-950'
-                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100 dark:bg-[#171A21] dark:border-[#2B303C] dark:text-slate-300 dark:hover:bg-white/10'
+                          ? "bg-slate-900 border-slate-900 text-white dark:bg-white dark:border-white dark:text-slate-950"
+                          : "bg-white border-slate-200 text-slate-600 hover:bg-slate-100 dark:bg-[#171A21] dark:border-[#2B303C] dark:text-slate-300 dark:hover:bg-white/10"
                       }`}
                     >
                       <span>{tag.label}</span>
                       <span
                         className={`font-mono text-[10px] tabular-nums ${
-                          active ? 'opacity-80' : 'text-slate-400 dark:text-slate-500'
+                          active
+                            ? "opacity-80"
+                            : "text-slate-400 dark:text-slate-500"
                         }`}
                       >
                         {count}
@@ -895,7 +995,8 @@ export function PresetManagerDrawer({
                   </span>
                   {uniqueCustomTags.map((tag) => {
                     const active =
-                      activeCustomLabel?.toLowerCase() === tag.label.toLowerCase();
+                      activeCustomLabel?.toLowerCase() ===
+                      tag.label.toLowerCase();
                     const style = getTagColorStyle(tag.color);
                     return (
                       <button
@@ -906,10 +1007,14 @@ export function PresetManagerDrawer({
                         }
                         aria-pressed={active}
                         className={`inline-flex items-center gap-1 h-5 px-2 rounded-md border text-[10.5px] font-medium transition-all whitespace-nowrap shrink-0 ${style.badgeClass} ${
-                          active ? 'ring-1.5 ring-slate-900/40 dark:ring-white/60' : 'hover:opacity-90'
+                          active
+                            ? "ring-1.5 ring-slate-900/40 dark:ring-white/60"
+                            : "hover:opacity-90"
                         }`}
                       >
-                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${style.dotClass}`} />
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${style.dotClass}`}
+                        />
                         <span>{tag.label}</span>
                         <span className="font-mono text-[9.5px] opacity-75 tabular-nums">
                           {tag.count}
@@ -935,20 +1040,26 @@ export function PresetManagerDrawer({
                     type="checkbox"
                     checked={allFilteredSelected}
                     onChange={toggleSelectAllFiltered}
-                    aria-label={allFilteredSelected ? 'Deselect all visible presets' : 'Select all visible presets'}
+                    aria-label={
+                      allFilteredSelected
+                        ? "Deselect all visible presets"
+                        : "Select all visible presets"
+                    }
                     className="w-3.5 h-3.5 accent-[#D9480F] rounded"
                   />
                   <span>
                     {selectedPresets.length > 0
                       ? `${selectedPresets.length} selected`
-                      : 'Select all'}
+                      : "Select all"}
                   </span>
                 </label>
 
                 <div className="flex items-center gap-2 shrink-0">
                   <select
                     value={sortMode}
-                    onChange={(e) => setSortMode(e.target.value as PresetSortMode)}
+                    onChange={(e) =>
+                      setSortMode(e.target.value as PresetSortMode)
+                    }
                     aria-label="Sort saved presets"
                     className="h-7 px-2 text-[11px] font-medium rounded-md border border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#171A21] text-slate-700 dark:text-slate-200 outline-none focus:border-[#D9480F]"
                   >
@@ -961,14 +1072,16 @@ export function PresetManagerDrawer({
                   <button
                     type="button"
                     onClick={handleBatchExportZips}
-                    disabled={selectedPresets.length === 0 || Boolean(batchProgress)}
+                    disabled={
+                      selectedPresets.length === 0 || Boolean(batchProgress)
+                    }
                     className="inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium rounded-md border border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#171A21] text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 disabled:opacity-45 disabled:pointer-events-none"
                   >
                     <Archive className="w-3.5 h-3.5" />
                     <span>
                       {batchProgress
                         ? `Exporting ${batchProgress.current}/${batchProgress.total}...`
-                        : `Export Zips${selectedPresets.length > 0 ? ` (${selectedPresets.length})` : ''}`}
+                        : `Export Zips${selectedPresets.length > 0 ? ` (${selectedPresets.length})` : ""}`}
                     </span>
                   </button>
                 </div>
@@ -984,11 +1097,11 @@ export function PresetManagerDrawer({
 
           {feedback && (
             <div
-              role={feedback.type === 'error' ? 'alert' : 'status'}
+              role={feedback.type === "error" ? "alert" : "status"}
               className={`flex items-center justify-between gap-2 text-xs font-medium ${
-                feedback.type === 'error'
-                  ? 'text-red-600 dark:text-red-400'
-                  : 'text-emerald-600 dark:text-emerald-400'
+                feedback.type === "error"
+                  ? "text-red-600 dark:text-red-400"
+                  : "text-emerald-600 dark:text-emerald-400"
               }`}
             >
               <span className="min-w-0 truncate">{feedback.message}</span>
@@ -997,7 +1110,10 @@ export function PresetManagerDrawer({
                   type="button"
                   onClick={() => {
                     onUndoDelete();
-                    setFeedback({ type: 'success', message: 'Restored deleted preset.' });
+                    setFeedback({
+                      type: "success",
+                      message: "Restored deleted preset.",
+                    });
                   }}
                   className="underline font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap shrink-0"
                 >
@@ -1016,7 +1132,9 @@ export function PresetManagerDrawer({
                 No saved presets yet
               </p>
               <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400 max-w-xs">
-                Save your current export bundle from the Export view, or import a previously saved <code className="font-mono">.json</code> preset file to restore your workspace right away.
+                Save your current export bundle from the Export view, or import
+                a previously saved <code className="font-mono">.json</code>{" "}
+                preset file to restore your workspace right away.
               </p>
               <button
                 type="button"
@@ -1030,15 +1148,16 @@ export function PresetManagerDrawer({
           ) : filteredPresets.length === 0 ? (
             <div className="px-6 py-12 text-center space-y-2.5">
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                No presets match your current filter{search.trim() ? ` for “${search.trim()}”` : ''}.
+                No presets match your current filter
+                {search.trim() ? ` for “${search.trim()}”` : ""}.
               </p>
-              {(activeTag !== 'all' || activeCustomLabel || search.trim()) && (
+              {(activeTag !== "all" || activeCustomLabel || search.trim()) && (
                 <button
                   type="button"
                   onClick={() => {
-                    setActiveTag('all');
+                    setActiveTag("all");
                     setActiveCustomLabel(null);
-                    setSearch('');
+                    setSearch("");
                   }}
                   className="text-xs font-medium text-[#C2410C] dark:text-[#FB923C] hover:underline"
                 >
@@ -1052,14 +1171,22 @@ export function PresetManagerDrawer({
               const isExpanded = expandedId === preset.id;
               const isCopied = copiedId === preset.id;
               const isHovered = hoveredId === preset.id;
-              const flipTooltipUp = filteredPresets.length >= 3 && index >= filteredPresets.length - 1;
+              const flipTooltipUp =
+                filteredPresets.length >= 3 &&
+                index >= filteredPresets.length - 1;
               const tooltipId = `preset-tooltip-${preset.id}`;
               const savedDate = formatSavedDate(preset.createdAt);
               const projectTypeLabel = formatProjectTypeLabel(preset);
 
               const isBeingDragged = draggedPresetId === preset.id;
-              const isDropBefore = dropTarget?.id === preset.id && dropTarget.position === 'before' && !isBeingDragged;
-              const isDropAfter = dropTarget?.id === preset.id && dropTarget.position === 'after' && !isBeingDragged;
+              const isDropBefore =
+                dropTarget?.id === preset.id &&
+                dropTarget.position === "before" &&
+                !isBeingDragged;
+              const isDropAfter =
+                dropTarget?.id === preset.id &&
+                dropTarget.position === "after" &&
+                !isBeingDragged;
 
               return (
                 <article
@@ -1071,7 +1198,9 @@ export function PresetManagerDrawer({
                   onDragOver={(e) => handlePresetDragOver(e, preset)}
                   onDrop={(e) => handlePresetDrop(e, preset)}
                   className={`relative px-5 py-4 space-y-3 transition-opacity ${
-                    isBeingDragged ? 'opacity-45 bg-slate-50/80 dark:bg-white/[0.03]' : ''
+                    isBeingDragged
+                      ? "opacity-45 bg-slate-50/80 dark:bg-white/[0.03]"
+                      : ""
                   }`}
                 >
                   {isDropBefore && (
@@ -1125,7 +1254,10 @@ export function PresetManagerDrawer({
                         </button>
                       </div>
                       {renameError && (
-                        <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
+                        <p
+                          role="alert"
+                          className="text-xs font-medium text-red-600 dark:text-red-400"
+                        >
                           {renameError}
                         </p>
                       )}
@@ -1140,15 +1272,20 @@ export function PresetManagerDrawer({
                             }}
                             type="button"
                             draggable={canReorder}
-                            onDragStart={(e) => handlePresetDragStart(e, preset)}
+                            onDragStart={(e) =>
+                              handlePresetDragStart(e, preset)
+                            }
                             onDragEnd={clearPresetDrag}
-                            onKeyDown={(e) => handlePresetKeyReorder(e, preset, index)}
+                            onKeyDown={(e) =>
+                              handlePresetKeyReorder(e, preset, index)
+                            }
                             onClick={() => {
-                              if (sortMode !== 'custom') {
-                                setSortMode('custom');
+                              if (sortMode !== "custom") {
+                                setSortMode("custom");
                                 setFeedback({
-                                  type: 'success',
-                                  message: 'Switched to Custom Order — drag handles or use Arrow keys to reorder.',
+                                  type: "success",
+                                  message:
+                                    "Switched to Custom Order — drag handles or use Arrow keys to reorder.",
                                 });
                               }
                             }}
@@ -1159,13 +1296,13 @@ export function PresetManagerDrawer({
                             }
                             title={
                               canReorder
-                                ? 'Drag to reorder (or Arrow Up / Down)'
-                                : 'Click to switch to Custom Order and reorder'
+                                ? "Drag to reorder (or Arrow Up / Down)"
+                                : "Click to switch to Custom Order and reorder"
                             }
                             className={`mt-0.5 -ml-1 w-5 h-5 inline-flex items-center justify-center rounded transition-colors shrink-0 ${
                               canReorder
-                                ? 'text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 cursor-grab active:cursor-grabbing'
-                                : 'text-slate-300 dark:text-slate-600 hover:text-slate-500 dark:hover:text-slate-400 cursor-pointer'
+                                ? "text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 cursor-grab active:cursor-grabbing"
+                                : "text-slate-300 dark:text-slate-600 hover:text-slate-500 dark:hover:text-slate-400 cursor-pointer"
                             }`}
                           >
                             <GripVertical className="w-3.5 h-3.5" />
@@ -1183,20 +1320,32 @@ export function PresetManagerDrawer({
                           tabIndex={0}
                           aria-describedby={isHovered ? tooltipId : undefined}
                           onMouseEnter={() => setHoveredId(preset.id)}
-                          onMouseLeave={() => setHoveredId((prev) => (prev === preset.id ? null : prev))}
+                          onMouseLeave={() =>
+                            setHoveredId((prev) =>
+                              prev === preset.id ? null : prev,
+                            )
+                          }
                           onFocus={() => setHoveredId(preset.id)}
-                          onBlur={() => setHoveredId((prev) => (prev === preset.id ? null : prev))}
+                          onBlur={() =>
+                            setHoveredId((prev) =>
+                              prev === preset.id ? null : prev,
+                            )
+                          }
                         >
                           <h3 className="text-sm font-semibold text-slate-900 dark:text-white truncate cursor-default">
                             {preset.name}
                           </h3>
                           <p className="mt-0.5 text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums leading-relaxed">
                             <span>
-                              {preset.projectName} · {preset.kit} · {formatTargetsCompact(preset.targets)} · {preset.componentIds.length} component{preset.componentIds.length === 1 ? '' : 's'} · v{preset.version}
+                              {preset.projectName} · {preset.kit} ·{" "}
+                              {formatTargetsCompact(preset.targets)} ·{" "}
+                              {preset.componentIds.length} component
+                              {preset.componentIds.length === 1 ? "" : "s"} · v
+                              {preset.version}
                             </span>
                             <span className="block text-[10px] text-slate-400 dark:text-slate-500">
                               {projectTypeLabel}
-                              {savedDate ? ` · Saved ${savedDate}` : ''}
+                              {savedDate ? ` · Saved ${savedDate}` : ""}
                             </span>
                           </p>
 
@@ -1206,7 +1355,9 @@ export function PresetManagerDrawer({
                               id={tooltipId}
                               role="tooltip"
                               className={`pointer-events-none absolute left-0 z-30 w-80 max-w-[calc(100vw-4rem)] rounded-lg border border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#171A21] shadow-xl p-3 text-xs space-y-2 ${
-                                flipTooltipUp ? 'bottom-full mb-2' : 'top-full mt-2'
+                                flipTooltipUp
+                                  ? "bottom-full mb-2"
+                                  : "top-full mt-2"
                               }`}
                             >
                               <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100 dark:border-[#232730]">
@@ -1218,36 +1369,54 @@ export function PresetManagerDrawer({
                                 </span>
                               </div>
                               <dl className="grid grid-cols-[72px_minmax(0,1fr)] gap-x-2.5 gap-y-1.5 text-[11px]">
-                                <dt className="text-slate-500 dark:text-slate-400">Queue</dt>
+                                <dt className="text-slate-500 dark:text-slate-400">
+                                  Queue
+                                </dt>
                                 <dd className="font-mono text-slate-800 dark:text-slate-200">
-                                  {preset.componentIds.length} component{preset.componentIds.length === 1 ? '' : 's'}
+                                  {preset.componentIds.length} component
+                                  {preset.componentIds.length === 1 ? "" : "s"}
                                   <span className="block font-sans text-[10px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
-                                    {formatComponentPreview(preset.componentIds)}
+                                    {formatComponentPreview(
+                                      preset.componentIds,
+                                    )}
                                   </span>
                                 </dd>
-                                <dt className="text-slate-500 dark:text-slate-400">Targets</dt>
+                                <dt className="text-slate-500 dark:text-slate-400">
+                                  Targets
+                                </dt>
                                 <dd className="font-medium text-slate-800 dark:text-slate-200">
                                   {formatTargetsFull(preset.targets)}
                                 </dd>
-                                <dt className="text-slate-500 dark:text-slate-400">Kit settings</dt>
+                                <dt className="text-slate-500 dark:text-slate-400">
+                                  Kit settings
+                                </dt>
                                 <dd className="font-mono text-slate-800 dark:text-slate-200">
                                   {preset.kit} · v{preset.version}
                                   <span className="block font-sans text-[10px] text-slate-500 dark:text-slate-400">
-                                    gallery.rs {preset.includeGalleryExample ? 'included' : 'omitted'}
+                                    gallery.rs{" "}
+                                    {preset.includeGalleryExample
+                                      ? "included"
+                                      : "omitted"}
                                   </span>
                                 </dd>
                                 {preset.tags && preset.tags.length > 0 && (
                                   <>
-                                    <dt className="text-slate-500 dark:text-slate-400">Labels</dt>
+                                    <dt className="text-slate-500 dark:text-slate-400">
+                                      Labels
+                                    </dt>
                                     <dd className="flex items-center gap-1 flex-wrap">
                                       {preset.tags.map((tag) => {
-                                        const style = getTagColorStyle(tag.color);
+                                        const style = getTagColorStyle(
+                                          tag.color,
+                                        );
                                         return (
                                           <span
                                             key={tag.label}
                                             className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium leading-none ${style.badgeClass}`}
                                           >
-                                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${style.dotClass}`} />
+                                            <span
+                                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${style.dotClass}`}
+                                            />
                                             <span>{tag.label}</span>
                                           </span>
                                         );
@@ -1257,9 +1426,11 @@ export function PresetManagerDrawer({
                                 )}
                                 {preset.notes && (
                                   <>
-                                    <dt className="text-slate-500 dark:text-slate-400">Notes</dt>
+                                    <dt className="text-slate-500 dark:text-slate-400">
+                                      Notes
+                                    </dt>
                                     <dd className="font-sans text-[10px] text-slate-600 dark:text-slate-300 line-clamp-2">
-                                      {preset.notes.replace(/[*`#]/g, '')}
+                                      {preset.notes.replace(/[*`#]/g, "")}
                                     </dd>
                                   </>
                                 )}
@@ -1270,12 +1441,18 @@ export function PresetManagerDrawer({
                       </div>
                       <button
                         type="button"
-                        onClick={() => setExpandedId(isExpanded ? null : preset.id)}
+                        onClick={() =>
+                          setExpandedId(isExpanded ? null : preset.id)
+                        }
                         aria-expanded={isExpanded}
                         aria-label={`Inspect JSON for ${preset.name}`}
                         className="inline-flex items-center gap-0.5 text-[11px] font-mono text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white whitespace-nowrap shrink-0 pt-0.5"
                       >
-                        {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                        {isExpanded ? (
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        ) : (
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        )}
                         <span>JSON</span>
                       </button>
                     </div>
@@ -1287,18 +1464,23 @@ export function PresetManagerDrawer({
                       {preset.tags.map((tag) => {
                         const style = getTagColorStyle(tag.color);
                         const isLabelFiltered =
-                          activeCustomLabel?.toLowerCase() === tag.label.toLowerCase();
+                          activeCustomLabel?.toLowerCase() ===
+                          tag.label.toLowerCase();
                         return (
                           <span
                             key={tag.label}
                             className={`inline-flex items-center gap-0.5 h-6 pl-2 pr-1 rounded-md border text-[11px] font-medium ${style.badgeClass} ${
-                              isLabelFiltered ? 'ring-1 ring-slate-900/35 dark:ring-white/50' : ''
+                              isLabelFiltered
+                                ? "ring-1 ring-slate-900/35 dark:ring-white/50"
+                                : ""
                             }`}
                           >
                             <button
                               type="button"
                               onClick={() =>
-                                setActiveCustomLabel(isLabelFiltered ? null : tag.label)
+                                setActiveCustomLabel(
+                                  isLabelFiltered ? null : tag.label,
+                                )
                               }
                               aria-label={
                                 isLabelFiltered
@@ -1307,7 +1489,9 @@ export function PresetManagerDrawer({
                               }
                               className="inline-flex items-center gap-1.5 hover:opacity-80 transition-opacity"
                             >
-                              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${style.dotClass}`} />
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${style.dotClass}`}
+                              />
                               <span>{tag.label}</span>
                             </button>
                             <button
@@ -1315,7 +1499,7 @@ export function PresetManagerDrawer({
                               onClick={() => {
                                 onRemoveTag(preset.id, tag.label);
                                 setFeedback({
-                                  type: 'success',
+                                  type: "success",
                                   message: `Removed tag "${tag.label}".`,
                                 });
                               }}
@@ -1357,8 +1541,8 @@ export function PresetManagerDrawer({
                       aria-label={`Export Zip for preset '${preset.name}'`}
                       className={`inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 disabled:opacity-55 ${
                         exportedZipId === preset.id
-                          ? 'border-emerald-500/50 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
-                          : 'border-[#D9480F]/35 bg-[#D9480F]/8 text-[#B43B0B] hover:bg-[#D9480F]/15 dark:border-[#FB923C]/40 dark:bg-[#FB923C]/12 dark:text-[#FDBA74] dark:hover:bg-[#FB923C]/20'
+                          ? "border-emerald-500/50 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300"
+                          : "border-[#D9480F]/35 bg-[#D9480F]/8 text-[#B43B0B] hover:bg-[#D9480F]/15 dark:border-[#FB923C]/40 dark:bg-[#FB923C]/12 dark:text-[#FDBA74] dark:hover:bg-[#FB923C]/20"
                       }`}
                     >
                       {exportedZipId === preset.id ? (
@@ -1368,10 +1552,10 @@ export function PresetManagerDrawer({
                       )}
                       <span>
                         {exportingZipId === preset.id
-                          ? 'Zipping...'
+                          ? "Zipping..."
                           : exportedZipId === preset.id
-                            ? 'Zip Ready'
-                            : 'Export Zip'}
+                            ? "Zip Ready"
+                            : "Export Zip"}
                       </span>
                     </button>
                     <button
@@ -1382,7 +1566,7 @@ export function PresetManagerDrawer({
                           setTagError(null);
                         } else {
                           setTagEditingId(preset.id);
-                          setTagDraftLabel('');
+                          setTagDraftLabel("");
                           setTagError(null);
                         }
                       }}
@@ -1390,8 +1574,8 @@ export function PresetManagerDrawer({
                       aria-label={`Manage tags for preset '${preset.name}'`}
                       className={`inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
                         tagEditingId === preset.id
-                          ? 'border-[#D9480F]/60 bg-[#D9480F]/10 text-[#C2410C] dark:text-[#FB923C]'
-                          : 'border-slate-200 dark:border-[#2B303C] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10'
+                          ? "border-[#D9480F]/60 bg-[#D9480F]/10 text-[#C2410C] dark:text-[#FB923C]"
+                          : "border-slate-200 dark:border-[#2B303C] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10"
                       }`}
                     >
                       <Tag className="w-3 h-3" />
@@ -1400,18 +1584,20 @@ export function PresetManagerDrawer({
                     <button
                       type="button"
                       onClick={() =>
-                        notesEditingId === preset.id ? cancelNotesEdit() : startNotesEdit(preset)
+                        notesEditingId === preset.id
+                          ? cancelNotesEdit()
+                          : startNotesEdit(preset)
                       }
                       aria-expanded={notesEditingId === preset.id}
                       aria-label={`Edit notes for preset '${preset.name}'`}
                       className={`inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
                         notesEditingId === preset.id
-                          ? 'border-[#D9480F]/60 bg-[#D9480F]/10 text-[#C2410C] dark:text-[#FB923C]'
-                          : 'border-slate-200 dark:border-[#2B303C] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10'
+                          ? "border-[#D9480F]/60 bg-[#D9480F]/10 text-[#C2410C] dark:text-[#FB923C]"
+                          : "border-slate-200 dark:border-[#2B303C] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10"
                       }`}
                     >
                       <FileText className="w-3 h-3" />
-                      <span>{preset.notes ? 'Notes' : 'Add Note'}</span>
+                      <span>{preset.notes ? "Notes" : "Add Note"}</span>
                     </button>
                     <button
                       type="button"
@@ -1432,14 +1618,14 @@ export function PresetManagerDrawer({
                       ) : (
                         <Copy className="w-3 h-3" />
                       )}
-                      <span>{isCopied ? 'Copied' : 'Copy'}</span>
+                      <span>{isCopied ? "Copied" : "Copy"}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() =>
                         triggerJsonDownload(
                           `${slugifyPresetName(preset.name)}.runekit.json`,
-                          serializePresetJson(preset)
+                          serializePresetJson(preset),
                         )
                       }
                       aria-label={`Download JSON for '${preset.name}'`}
@@ -1464,15 +1650,22 @@ export function PresetManagerDrawer({
                     <form
                       onSubmit={(e) => {
                         e.preventDefault();
-                        const res = onAddTag(preset.id, tagDraftLabel, tagDraftColor);
+                        const res = onAddTag(
+                          preset.id,
+                          tagDraftLabel,
+                          tagDraftColor,
+                        );
                         if (!res.ok) {
                           setTagError(res.error);
                           return;
                         }
                         const added = tagDraftLabel.trim();
-                        setTagDraftLabel('');
+                        setTagDraftLabel("");
                         setTagError(null);
-                        setFeedback({ type: 'success', message: `Added tag "${added}" to "${preset.name}".` });
+                        setFeedback({
+                          type: "success",
+                          message: `Added tag "${added}" to "${preset.name}".`,
+                        });
                       }}
                       className="rounded-lg border border-slate-200 dark:border-[#2B303C] bg-slate-50/70 dark:bg-[#14171D] p-3 space-y-2.5"
                     >
@@ -1486,7 +1679,7 @@ export function PresetManagerDrawer({
                             if (tagError) setTagError(null);
                           }}
                           onKeyDown={(e) => {
-                            if (e.key === 'Escape') {
+                            if (e.key === "Escape") {
                               e.stopPropagation();
                               setTagEditingId(null);
                               setTagError(null);
@@ -1536,18 +1729,23 @@ export function PresetManagerDrawer({
                                 title={swatch.label}
                                 className={`w-5 h-5 rounded-full flex items-center justify-center transition-transform ${
                                   selected
-                                    ? 'ring-2 ring-offset-2 ring-slate-900 dark:ring-white dark:ring-offset-[#14171D] scale-105'
-                                    : 'hover:scale-110 opacity-80 hover:opacity-100'
+                                    ? "ring-2 ring-offset-2 ring-slate-900 dark:ring-white dark:ring-offset-[#14171D] scale-105"
+                                    : "hover:scale-110 opacity-80 hover:opacity-100"
                                 }`}
                               >
-                                <span className={`w-3.5 h-3.5 rounded-full ${swatch.dotClass}`} />
+                                <span
+                                  className={`w-3.5 h-3.5 rounded-full ${swatch.dotClass}`}
+                                />
                               </button>
                             );
                           })}
                         </div>
 
                         {tagError && (
-                          <span role="alert" className="text-[11px] font-medium text-red-600 dark:text-red-400">
+                          <span
+                            role="alert"
+                            className="text-[11px] font-medium text-red-600 dark:text-red-400"
+                          >
                             {tagError}
                           </span>
                         )}
@@ -1555,9 +1753,11 @@ export function PresetManagerDrawer({
 
                       {/* Quick-apply existing tags from other presets */}
                       {(() => {
-                        const existingOnThis = new Set((preset.tags ?? []).map((t) => t.label.toLowerCase()));
+                        const existingOnThis = new Set(
+                          (preset.tags ?? []).map((t) => t.label.toLowerCase()),
+                        );
                         const suggestions = uniqueCustomTags.filter(
-                          (t) => !existingOnThis.has(t.label.toLowerCase())
+                          (t) => !existingOnThis.has(t.label.toLowerCase()),
                         );
                         if (suggestions.length === 0) return null;
                         return (
@@ -1572,16 +1772,25 @@ export function PresetManagerDrawer({
                                   key={s.label}
                                   type="button"
                                   onClick={() => {
-                                    const res = onAddTag(preset.id, s.label, s.color);
+                                    const res = onAddTag(
+                                      preset.id,
+                                      s.label,
+                                      s.color,
+                                    );
                                     if (!res.ok) setTagError(res.error);
                                     else {
                                       setTagError(null);
-                                      setFeedback({ type: 'success', message: `Added tag "${s.label}".` });
+                                      setFeedback({
+                                        type: "success",
+                                        message: `Added tag "${s.label}".`,
+                                      });
                                     }
                                   }}
                                   className={`inline-flex items-center gap-1 h-5 px-1.5 rounded border text-[10.5px] font-medium hover:opacity-85 transition-opacity ${style.badgeClass}`}
                                 >
-                                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${style.dotClass}`} />
+                                  <span
+                                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${style.dotClass}`}
+                                  />
                                   <span>+ {s.label}</span>
                                 </button>
                               );
@@ -1601,13 +1810,27 @@ export function PresetManagerDrawer({
                       {/* Formatting Toolbar */}
                       <div className="px-2.5 py-1.5 border-b border-slate-200 dark:border-[#232730] flex items-center justify-between gap-2">
                         <div className="flex items-center gap-0.5">
-                          {([
-                            { kind: 'bold', label: 'Bold', Icon: Bold },
-                            { kind: 'italic', label: 'Italic', Icon: Italic },
-                            { kind: 'code', label: 'Inline code', Icon: Code2 },
-                            { kind: 'list', label: 'Bullet list', Icon: List },
-                            { kind: 'link', label: 'Insert link', Icon: Link2 },
-                          ] as const).map(({ kind, label, Icon }) => (
+                          {(
+                            [
+                              { kind: "bold", label: "Bold", Icon: Bold },
+                              { kind: "italic", label: "Italic", Icon: Italic },
+                              {
+                                kind: "code",
+                                label: "Inline code",
+                                Icon: Code2,
+                              },
+                              {
+                                kind: "list",
+                                label: "Bullet list",
+                                Icon: List,
+                              },
+                              {
+                                kind: "link",
+                                label: "Insert link",
+                                Icon: Link2,
+                              },
+                            ] as const
+                          ).map(({ kind, label, Icon }) => (
                             <button
                               key={kind}
                               type="button"
@@ -1627,8 +1850,8 @@ export function PresetManagerDrawer({
                             onClick={() => setNotesPreviewMode(false)}
                             className={`px-2 py-0.5 rounded font-medium ${
                               !notesPreviewMode
-                                ? 'bg-white dark:bg-[#1F242E] text-slate-900 dark:text-white shadow-xs'
-                                : 'text-slate-500 dark:text-slate-400'
+                                ? "bg-white dark:bg-[#1F242E] text-slate-900 dark:text-white shadow-xs"
+                                : "text-slate-500 dark:text-slate-400"
                             }`}
                           >
                             Write
@@ -1638,8 +1861,8 @@ export function PresetManagerDrawer({
                             onClick={() => setNotesPreviewMode(true)}
                             className={`px-2 py-0.5 rounded font-medium ${
                               notesPreviewMode
-                                ? 'bg-white dark:bg-[#1F242E] text-slate-900 dark:text-white shadow-xs'
-                                : 'text-slate-500 dark:text-slate-400'
+                                ? "bg-white dark:bg-[#1F242E] text-slate-900 dark:text-white shadow-xs"
+                                : "text-slate-500 dark:text-slate-400"
                             }`}
                           >
                             Preview
@@ -1676,7 +1899,10 @@ export function PresetManagerDrawer({
                       <div className="px-2.5 py-2 border-t border-slate-200 dark:border-[#232730] flex items-center justify-between gap-2">
                         <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                           {notesError ? (
-                            <span role="alert" className="font-sans font-medium text-red-600 dark:text-red-400">
+                            <span
+                              role="alert"
+                              className="font-sans font-medium text-red-600 dark:text-red-400"
+                            >
                               {notesError}
                             </span>
                           ) : (

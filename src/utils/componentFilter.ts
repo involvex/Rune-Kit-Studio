@@ -1,17 +1,17 @@
-import { ComponentCategory, ComponentDoc, PlatformTarget } from '../types/rune';
+import { ComponentCategory, ComponentDoc, PlatformTarget } from "../types/rune";
 
-export type SortOption = 'default' | 'name' | 'category';
+export type SortOption = "default" | "name" | "category";
 
 export interface ComponentFilterCriteria {
   query: string;
-  category: ComponentCategory | 'All';
-  platform: PlatformTarget | 'all';
+  category: ComponentCategory | "All";
+  platform: PlatformTarget | "all";
   sortBy?: SortOption;
 }
 
 export function filterAndSortComponents(
   components: ComponentDoc[],
-  criteria: ComponentFilterCriteria
+  criteria: ComponentFilterCriteria,
 ): ComponentDoc[] {
   const tokens = criteria.query
     .trim()
@@ -20,10 +20,13 @@ export function filterAndSortComponents(
     .filter(Boolean);
 
   const matched = components.filter((comp) => {
-    if (criteria.category !== 'All' && comp.category !== criteria.category) {
+    if (criteria.category !== "All" && comp.category !== criteria.category) {
       return false;
     }
-    if (criteria.platform !== 'all' && !comp.platforms.includes(criteria.platform)) {
+    if (
+      criteria.platform !== "all" &&
+      !comp.platforms.includes(criteria.platform)
+    ) {
       return false;
     }
     if (tokens.length > 0) {
@@ -34,11 +37,11 @@ export function filterAndSortComponents(
         comp.modulePath,
         comp.summary,
         comp.description,
-        comp.platforms.join(' '),
+        comp.platforms.join(" "),
         comp.a11yRole,
-        comp.cargoFeature ?? '',
+        comp.cargoFeature ?? "",
       ]
-        .join(' ')
+        .join(" ")
         .toLowerCase();
 
       return tokens.every((tok) => haystack.includes(tok));
@@ -46,12 +49,13 @@ export function filterAndSortComponents(
     return true;
   });
 
-  if (criteria.sortBy === 'name') {
+  if (criteria.sortBy === "name") {
     return [...matched].sort((a, b) => a.name.localeCompare(b.name));
   }
-  if (criteria.sortBy === 'category') {
+  if (criteria.sortBy === "category") {
     return [...matched].sort(
-      (a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name)
+      (a, b) =>
+        a.category.localeCompare(b.category) || a.name.localeCompare(b.name),
     );
   }
   return matched;
@@ -60,20 +64,36 @@ export function filterAndSortComponents(
 export function countByPlatform(
   components: ComponentDoc[],
   query: string,
-  category: ComponentCategory | 'All'
-): Record<PlatformTarget | 'all', number> {
+  category: ComponentCategory | "All",
+): Record<PlatformTarget | "all", number> {
   return {
-    all: filterAndSortComponents(components, { query, category, platform: 'all' }).length,
-    desktop: filterAndSortComponents(components, { query, category, platform: 'desktop' }).length,
-    android: filterAndSortComponents(components, { query, category, platform: 'android' }).length,
-    web: filterAndSortComponents(components, { query, category, platform: 'web' }).length,
+    all: filterAndSortComponents(components, {
+      query,
+      category,
+      platform: "all",
+    }).length,
+    desktop: filterAndSortComponents(components, {
+      query,
+      category,
+      platform: "desktop",
+    }).length,
+    android: filterAndSortComponents(components, {
+      query,
+      category,
+      platform: "android",
+    }).length,
+    web: filterAndSortComponents(components, {
+      query,
+      category,
+      platform: "web",
+    }).length,
   };
 }
 
 export function hasActiveFilters(criteria: ComponentFilterCriteria): boolean {
   return (
     criteria.query.trim().length > 0 ||
-    criteria.category !== 'All' ||
-    criteria.platform !== 'all'
+    criteria.category !== "All" ||
+    criteria.platform !== "all"
   );
 }

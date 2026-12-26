@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -12,10 +12,13 @@ import {
   Loader2,
   Search,
   X,
-} from 'lucide-react';
-import { getContrastInk, getKitAccent, KIT_PRESETS } from '../data/tokens';
-import { KitPreset, PlatformTarget, ThemeMode } from '../types/rune';
-import { getElevationBoxShadow, InspectorStyleState } from '../utils/inspectorStyle';
+} from "lucide-react";
+import { getContrastInk, getKitAccent, KIT_PRESETS } from "../data/tokens";
+import { KitPreset, PlatformTarget, ThemeMode } from "../types/rune";
+import {
+  getElevationBoxShadow,
+  InspectorStyleState,
+} from "../utils/inspectorStyle";
 
 interface ComponentPreviewProps {
   componentId: string;
@@ -33,13 +36,13 @@ export function ComponentPreview({
   props,
   kit,
   theme,
-  platform = 'desktop',
+  platform = "desktop",
   accentHex,
   mini = false,
   inspectorStyle,
 }: ComponentPreviewProps) {
   const preset = KIT_PRESETS[kit];
-  const isDark = theme === 'dark';
+  const isDark = theme === "dark";
   const accent = getKitAccent(kit, theme, accentHex);
   const accentInk = getContrastInk(accent);
   const surface = isDark ? preset.surfaceDark : preset.surfaceLight;
@@ -47,7 +50,9 @@ export function ComponentPreview({
   const border = isDark ? preset.borderDark : preset.borderLight;
   const text = isDark ? preset.textDark : preset.textLight;
   const muted = isDark ? preset.mutedDark : preset.mutedLight;
-  const baseRadius = inspectorStyle ? inspectorStyle.borderRadius : preset.radiusMd;
+  const baseRadius = inspectorStyle
+    ? inspectorStyle.borderRadius
+    : preset.radiusMd;
   const rSm = `${inspectorStyle ? Math.max(0, Math.round(baseRadius * 0.65)) : preset.radiusSm}px`;
   const rMd = `${baseRadius}px`;
   const rLg = `${inspectorStyle ? Math.min(32, Math.round(baseRadius * 1.35)) : preset.radiusLg}px`;
@@ -66,37 +71,52 @@ export function ComponentPreview({
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [toastVisible, setToastVisible] = useState(true);
   const [sortAsc, setSortAsc] = useState(true);
-  const [expandedDirs, setExpandedDirs] = useState<string[]>(['crates', 'rune-kit']);
-  const [selectedFile, setSelectedFile] = useState('button.rs');
+  const [expandedDirs, setExpandedDirs] = useState<string[]>([
+    "crates",
+    "rune-kit",
+  ]);
+  const [selectedFile, setSelectedFile] = useState("button.rs");
 
   const renderWidget = () => {
     switch (componentId) {
-      case 'button': {
-        const label = String(props.label ?? 'Save changes');
-        const variant = String(props.variant ?? 'contrast');
-        const size = platform === 'android' && props.size === 'sm' ? 'md' : String(props.size ?? 'md');
+      case "button": {
+        const label = String(props.label ?? "Save changes");
+        const variant = String(props.variant ?? "contrast");
+        const size =
+          platform === "android" && props.size === "sm"
+            ? "md"
+            : String(props.size ?? "md");
         const loading = Boolean(props.loading);
         const disabled = Boolean(props.disabled);
         const withIcon = Boolean(props.withIcon);
 
         const sizeCls =
-          size === 'sm'
-            ? 'h-7 px-2.5 text-xs gap-1.5'
-            : size === 'lg'
-              ? 'h-10.5 px-5 text-sm gap-2'
-              : 'h-9 px-3.5 text-[13px] gap-1.5';
+          size === "sm"
+            ? "h-7 px-2.5 text-xs gap-1.5"
+            : size === "lg"
+              ? "h-10.5 px-5 text-sm gap-2"
+              : "h-9 px-3.5 text-[13px] gap-1.5";
 
         let style: React.CSSProperties = { borderRadius: rMd };
-        if (variant === 'contrast') {
+        if (variant === "contrast") {
           style = { ...style, backgroundColor: accent, color: accentInk };
-        } else if (variant === 'primary') {
-          style = { ...style, backgroundColor: isDark ? '#F1F5F9' : '#0F172A', color: isDark ? '#0F172A' : '#FFFFFF' };
-        } else if (variant === 'secondary') {
-          style = { ...style, backgroundColor: surface, color: text, border: `1px solid ${border}` };
-        } else if (variant === 'ghost') {
-          style = { ...style, backgroundColor: 'transparent', color: text };
-        } else if (variant === 'danger') {
-          style = { ...style, backgroundColor: '#DC2626', color: '#FFFFFF' };
+        } else if (variant === "primary") {
+          style = {
+            ...style,
+            backgroundColor: isDark ? "#F1F5F9" : "#0F172A",
+            color: isDark ? "#0F172A" : "#FFFFFF",
+          };
+        } else if (variant === "secondary") {
+          style = {
+            ...style,
+            backgroundColor: surface,
+            color: text,
+            border: `1px solid ${border}`,
+          };
+        } else if (variant === "ghost") {
+          style = { ...style, backgroundColor: "transparent", color: text };
+        } else if (variant === "danger") {
+          style = { ...style, backgroundColor: "#DC2626", color: "#FFFFFF" };
         }
 
         return (
@@ -121,7 +141,12 @@ export function ComponentPreview({
                   <button
                     type="button"
                     disabled={disabled}
-                    style={{ backgroundColor: surface, color: text, border: `1px solid ${border}`, borderRadius: rMd }}
+                    style={{
+                      backgroundColor: surface,
+                      color: text,
+                      border: `1px solid ${border}`,
+                      borderRadius: rMd,
+                    }}
                     className={`inline-flex items-center justify-center font-medium transition-colors hover:opacity-85 disabled:opacity-50 whitespace-nowrap ${sizeCls}`}
                   >
                     Secondary
@@ -138,25 +163,46 @@ export function ComponentPreview({
               )}
             </div>
             {!mini && pressCount > 0 && (
-              <span className="text-xs font-mono tabular-nums" style={{ color: muted }}>
-                on_press fired {pressCount} {pressCount === 1 ? 'time' : 'times'}
+              <span
+                className="text-xs font-mono tabular-nums"
+                style={{ color: muted }}
+              >
+                on_press fired {pressCount}{" "}
+                {pressCount === 1 ? "time" : "times"}
               </span>
             )}
           </div>
         );
       }
 
-      case 'badge': {
-        const tone = String(props.tone ?? 'neutral');
+      case "badge": {
+        const tone = String(props.tone ?? "neutral");
         const outlined = Boolean(props.outlined);
-        const label = String(props.label ?? 'Stable');
-        const toneMap: Record<string, { bg: string; fg: string; bd: string }> = {
-          neutral: { bg: isDark ? '#23262F' : '#ECEEF2', fg: text, bd: border },
-          accent: { bg: `${accent}18`, fg: accent, bd: `${accent}40` },
-          success: { bg: isDark ? 'rgba(16,185,129,0.14)' : '#ECFDF5', fg: isDark ? '#34D399' : '#047857', bd: isDark ? 'rgba(16,185,129,0.35)' : '#A7F3D0' },
-          warning: { bg: isDark ? 'rgba(245,158,11,0.14)' : '#FFFBEB', fg: isDark ? '#FBBF24' : '#B45309', bd: isDark ? 'rgba(245,158,11,0.35)' : '#FDE68A' },
-          danger: { bg: isDark ? 'rgba(239,68,68,0.14)' : '#FEF2F2', fg: isDark ? '#F87171' : '#B91C1C', bd: isDark ? 'rgba(239,68,68,0.35)' : '#FECACA' },
-        };
+        const label = String(props.label ?? "Stable");
+        const toneMap: Record<string, { bg: string; fg: string; bd: string }> =
+          {
+            neutral: {
+              bg: isDark ? "#23262F" : "#ECEEF2",
+              fg: text,
+              bd: border,
+            },
+            accent: { bg: `${accent}18`, fg: accent, bd: `${accent}40` },
+            success: {
+              bg: isDark ? "rgba(16,185,129,0.14)" : "#ECFDF5",
+              fg: isDark ? "#34D399" : "#047857",
+              bd: isDark ? "rgba(16,185,129,0.35)" : "#A7F3D0",
+            },
+            warning: {
+              bg: isDark ? "rgba(245,158,11,0.14)" : "#FFFBEB",
+              fg: isDark ? "#FBBF24" : "#B45309",
+              bd: isDark ? "rgba(245,158,11,0.35)" : "#FDE68A",
+            },
+            danger: {
+              bg: isDark ? "rgba(239,68,68,0.14)" : "#FEF2F2",
+              fg: isDark ? "#F87171" : "#B91C1C",
+              bd: isDark ? "rgba(239,68,68,0.35)" : "#FECACA",
+            },
+          };
         const active = toneMap[tone] || toneMap.neutral;
         return (
           <div className="flex flex-wrap items-center justify-center gap-2">
@@ -164,7 +210,9 @@ export function ComponentPreview({
               style={{
                 backgroundColor: active.bg,
                 color: active.fg,
-                border: outlined ? `1px solid ${active.bd}` : '1px solid transparent',
+                border: outlined
+                  ? `1px solid ${active.bd}`
+                  : "1px solid transparent",
                 borderRadius: rSm,
               }}
               className="inline-flex items-center px-2 py-0.5 text-xs font-medium"
@@ -173,10 +221,30 @@ export function ComponentPreview({
             </span>
             {!mini && (
               <>
-                <span style={{ backgroundColor: toneMap.accent.bg, color: toneMap.accent.fg, border: outlined ? `1px solid ${toneMap.accent.bd}` : 'none', borderRadius: rSm }} className="inline-flex items-center px-2 py-0.5 text-xs font-medium">
+                <span
+                  style={{
+                    backgroundColor: toneMap.accent.bg,
+                    color: toneMap.accent.fg,
+                    border: outlined
+                      ? `1px solid ${toneMap.accent.bd}`
+                      : "none",
+                    borderRadius: rSm,
+                  }}
+                  className="inline-flex items-center px-2 py-0.5 text-xs font-medium"
+                >
                   v0.4.2
                 </span>
-                <span style={{ backgroundColor: toneMap.success.bg, color: toneMap.success.fg, border: outlined ? `1px solid ${toneMap.success.bd}` : 'none', borderRadius: rSm }} className="inline-flex items-center px-2 py-0.5 text-xs font-medium">
+                <span
+                  style={{
+                    backgroundColor: toneMap.success.bg,
+                    color: toneMap.success.fg,
+                    border: outlined
+                      ? `1px solid ${toneMap.success.bd}`
+                      : "none",
+                    borderRadius: rSm,
+                  }}
+                  className="inline-flex items-center px-2 py-0.5 text-xs font-medium"
+                >
                   Wasm Ready
                 </span>
               </>
@@ -185,16 +253,19 @@ export function ComponentPreview({
         );
       }
 
-      case 'keybind': {
-        const raw = String(props.keys ?? 'Cmd+Shift+K');
+      case "keybind": {
+        const raw = String(props.keys ?? "Cmd+Shift+K");
         const subtle = Boolean(props.subtle);
-        const parts = raw.split('+').map((p) => p.trim()).filter(Boolean);
+        const parts = raw
+          .split("+")
+          .map((p) => p.trim())
+          .filter(Boolean);
         const symbol = (k: string) => {
           const lower = k.toLowerCase();
-          if (lower === 'cmd' || lower === 'meta') return '⌘';
-          if (lower === 'shift') return '⇧';
-          if (lower === 'alt' || lower === 'opt') return '⌥';
-          if (lower === 'ctrl') return 'Ctrl';
+          if (lower === "cmd" || lower === "meta") return "⌘";
+          if (lower === "shift") return "⇧";
+          if (lower === "alt" || lower === "opt") return "⌥";
+          if (lower === "ctrl") return "Ctrl";
           return k.toUpperCase();
         };
         return (
@@ -203,11 +274,15 @@ export function ComponentPreview({
               <kbd
                 key={i}
                 style={{
-                  backgroundColor: subtle ? 'transparent' : surface,
+                  backgroundColor: subtle ? "transparent" : surface,
                   color: text,
                   border: `1px solid ${border}`,
                   borderRadius: rSm,
-                  boxShadow: subtle ? 'none' : isDark ? '0 1px 0 rgba(255,255,255,0.08)' : '0 1px 0 rgba(15,23,42,0.08)',
+                  boxShadow: subtle
+                    ? "none"
+                    : isDark
+                      ? "0 1px 0 rgba(255,255,255,0.08)"
+                      : "0 1px 0 rgba(15,23,42,0.08)",
                 }}
                 className="min-w-[26px] h-7 px-2 inline-flex items-center justify-center font-mono text-xs font-medium"
               >
@@ -218,30 +293,53 @@ export function ComponentPreview({
         );
       }
 
-      case 'card': {
-        const variant = String(props.variant ?? 'default');
+      case "card": {
+        const variant = String(props.variant ?? "default");
         const showFooter = Boolean(props.showFooter);
         return (
           <div
             style={{
-              backgroundColor: variant === 'outlined' ? 'transparent' : surface,
+              backgroundColor: variant === "outlined" ? "transparent" : surface,
               border: `1px solid ${border}`,
               borderRadius: rLg,
-              boxShadow: variant === 'elevated' ? (isDark ? '0 10px 28px rgba(0,0,0,0.45)' : '0 8px 24px rgba(15,23,42,0.08)') : 'none',
+              boxShadow:
+                variant === "elevated"
+                  ? isDark
+                    ? "0 10px 28px rgba(0,0,0,0.45)"
+                    : "0 8px 24px rgba(15,23,42,0.08)"
+                  : "none",
             }}
-            className={mini ? 'w-full max-w-[220px] p-3.5' : 'w-full max-w-[360px] p-5'}
+            className={
+              mini ? "w-full max-w-[220px] p-3.5" : "w-full max-w-[360px] p-5"
+            }
           >
-            <div className="font-display font-semibold text-[15px]" style={{ color: text }}>
-              {String(props.title ?? 'Release Pipeline')}
+            <div
+              className="font-display font-semibold text-[15px]"
+              style={{ color: text }}
+            >
+              {String(props.title ?? "Release Pipeline")}
             </div>
-            <p className="mt-1.5 text-[13px] leading-relaxed" style={{ color: muted }}>
-              {String(props.subtitle ?? 'GPU shader cache warmed across 3 targets.')}
+            <p
+              className="mt-1.5 text-[13px] leading-relaxed"
+              style={{ color: muted }}
+            >
+              {String(
+                props.subtitle ?? "GPU shader cache warmed across 3 targets.",
+              )}
             </p>
             {showFooter && !mini && (
-              <div className="mt-4 pt-3.5 flex justify-end" style={{ borderTop: `1px solid ${border}` }}>
+              <div
+                className="mt-4 pt-3.5 flex justify-end"
+                style={{ borderTop: `1px solid ${border}` }}
+              >
                 <button
                   type="button"
-                  style={{ backgroundColor: canvas, color: text, border: `1px solid ${border}`, borderRadius: rMd }}
+                  style={{
+                    backgroundColor: canvas,
+                    color: text,
+                    border: `1px solid ${border}`,
+                    borderRadius: rMd,
+                  }}
                   className="px-3 py-1.5 text-xs font-medium hover:opacity-85 transition-opacity"
                 >
                   Inspect build
@@ -252,28 +350,64 @@ export function ComponentPreview({
         );
       }
 
-      case 'callout': {
-        const tone = String(props.tone ?? 'info');
+      case "callout": {
+        const tone = String(props.tone ?? "info");
         const cfg = {
-          info: { bg: isDark ? 'rgba(59,130,246,0.1)' : '#EFF6FF', bd: isDark ? 'rgba(59,130,246,0.28)' : '#BFDBFE', fg: isDark ? '#93C5FD' : '#1D4ED8', Icon: Info },
-          success: { bg: isDark ? 'rgba(16,185,129,0.1)' : '#ECFDF5', bd: isDark ? 'rgba(16,185,129,0.28)' : '#A7F3D0', fg: isDark ? '#6EE7B7' : '#047857', Icon: CheckCircle2 },
-          warning: { bg: isDark ? 'rgba(245,158,11,0.1)' : '#FFFBEB', bd: isDark ? 'rgba(245,158,11,0.28)' : '#FDE68A', fg: isDark ? '#FCD34D' : '#B45309', Icon: AlertTriangle },
-          danger: { bg: isDark ? 'rgba(239,68,68,0.1)' : '#FEF2F2', bd: isDark ? 'rgba(239,68,68,0.28)' : '#FECACA', fg: isDark ? '#FCA5A5' : '#B91C1C', Icon: AlertCircle },
-        }[tone] || { bg: '#EFF6FF', bd: '#BFDBFE', fg: '#1D4ED8', Icon: Info };
+          info: {
+            bg: isDark ? "rgba(59,130,246,0.1)" : "#EFF6FF",
+            bd: isDark ? "rgba(59,130,246,0.28)" : "#BFDBFE",
+            fg: isDark ? "#93C5FD" : "#1D4ED8",
+            Icon: Info,
+          },
+          success: {
+            bg: isDark ? "rgba(16,185,129,0.1)" : "#ECFDF5",
+            bd: isDark ? "rgba(16,185,129,0.28)" : "#A7F3D0",
+            fg: isDark ? "#6EE7B7" : "#047857",
+            Icon: CheckCircle2,
+          },
+          warning: {
+            bg: isDark ? "rgba(245,158,11,0.1)" : "#FFFBEB",
+            bd: isDark ? "rgba(245,158,11,0.28)" : "#FDE68A",
+            fg: isDark ? "#FCD34D" : "#B45309",
+            Icon: AlertTriangle,
+          },
+          danger: {
+            bg: isDark ? "rgba(239,68,68,0.1)" : "#FEF2F2",
+            bd: isDark ? "rgba(239,68,68,0.28)" : "#FECACA",
+            fg: isDark ? "#FCA5A5" : "#B91C1C",
+            Icon: AlertCircle,
+          },
+        }[tone] || { bg: "#EFF6FF", bd: "#BFDBFE", fg: "#1D4ED8", Icon: Info };
         const Icon = cfg.Icon;
         return (
           <div
-            style={{ backgroundColor: cfg.bg, border: `1px solid ${cfg.bd}`, borderRadius: rMd }}
-            className={`w-full ${mini ? 'p-2.5 max-w-[220px]' : 'p-4 max-w-[420px]'} flex items-start gap-2.5`}
+            style={{
+              backgroundColor: cfg.bg,
+              border: `1px solid ${cfg.bd}`,
+              borderRadius: rMd,
+            }}
+            className={`w-full ${mini ? "p-2.5 max-w-[220px]" : "p-4 max-w-[420px]"} flex items-start gap-2.5`}
           >
-            <Icon className="w-4 h-4 shrink-0 mt-0.5" style={{ color: cfg.fg }} />
+            <Icon
+              className="w-4 h-4 shrink-0 mt-0.5"
+              style={{ color: cfg.fg }}
+            />
             <div className="min-w-0">
-              <div className="text-[13px] font-semibold" style={{ color: text }}>
-                {String(props.title ?? 'WebAssembly target ready')}
+              <div
+                className="text-[13px] font-semibold"
+                style={{ color: text }}
+              >
+                {String(props.title ?? "WebAssembly target ready")}
               </div>
               {!mini && (
-                <p className="mt-0.5 text-xs leading-relaxed" style={{ color: muted }}>
-                  {String(props.body ?? 'Compile with wasm32-unknown-unknown to embed live previews.')}
+                <p
+                  className="mt-0.5 text-xs leading-relaxed"
+                  style={{ color: muted }}
+                >
+                  {String(
+                    props.body ??
+                      "Compile with wasm32-unknown-unknown to embed live previews.",
+                  )}
                 </p>
               )}
             </div>
@@ -281,16 +415,25 @@ export function ComponentPreview({
         );
       }
 
-      case 'divider': {
-        const vertical = props.orientation === 'vertical';
-        const label = String(props.label ?? '');
+      case "divider": {
+        const vertical = props.orientation === "vertical";
+        const label = String(props.label ?? "");
         if (vertical) {
           return (
-            <div className="flex items-center gap-4 h-12 text-xs font-medium" style={{ color: muted }}>
+            <div
+              className="flex items-center gap-4 h-12 text-xs font-medium"
+              style={{ color: muted }}
+            >
               <span>Desktop</span>
-              <span className="h-full w-px" style={{ backgroundColor: border }} />
+              <span
+                className="h-full w-px"
+                style={{ backgroundColor: border }}
+              />
               <span>Android</span>
-              <span className="h-full w-px" style={{ backgroundColor: border }} />
+              <span
+                className="h-full w-px"
+                style={{ backgroundColor: border }}
+              />
               <span>Web</span>
             </div>
           );
@@ -299,7 +442,10 @@ export function ComponentPreview({
           <div className="w-full max-w-[360px] flex items-center gap-3">
             <span className="flex-1 h-px" style={{ backgroundColor: border }} />
             {label && (
-              <span className="text-xs whitespace-nowrap" style={{ color: muted }}>
+              <span
+                className="text-xs whitespace-nowrap"
+                style={{ color: muted }}
+              >
                 {label}
               </span>
             )}
@@ -308,25 +454,32 @@ export function ComponentPreview({
         );
       }
 
-      case 'tooltip': {
+      case "tooltip": {
         return (
           <div className="relative inline-flex flex-col items-center gap-2 py-4">
             <div
               style={{
-                backgroundColor: isDark ? '#F1F5F9' : '#0F172A',
-                color: isDark ? '#0F172A' : '#F8FAFC',
+                backgroundColor: isDark ? "#F1F5F9" : "#0F172A",
+                color: isDark ? "#0F172A" : "#F8FAFC",
                 borderRadius: rSm,
               }}
               className="px-2.5 py-1.5 text-xs font-medium flex items-center gap-2 shadow-sm whitespace-nowrap"
             >
-              <span>{String(props.text ?? 'Toggle inspector panel')}</span>
+              <span>{String(props.text ?? "Toggle inspector panel")}</span>
               {Boolean(props.shortcut) && (
-                <span className="font-mono text-[10px] opacity-70">{String(props.shortcut)}</span>
+                <span className="font-mono text-[10px] opacity-70">
+                  {String(props.shortcut)}
+                </span>
               )}
             </div>
             <button
               type="button"
-              style={{ backgroundColor: surface, color: text, border: `1px solid ${border}`, borderRadius: rMd }}
+              style={{
+                backgroundColor: surface,
+                color: text,
+                border: `1px solid ${border}`,
+                borderRadius: rMd,
+              }}
               className="px-3.5 py-1.5 text-xs font-medium"
             >
               Inspector
@@ -335,24 +488,24 @@ export function ComponentPreview({
         );
       }
 
-      case 'text-input': {
-        const val = inputVal ?? String(props.value ?? 'rune-workspace');
+      case "text-input": {
+        const val = inputVal ?? String(props.value ?? "rune-workspace");
         const invalid = Boolean(props.invalid);
         const disabled = Boolean(props.disabled);
         return (
-          <div className={`w-full ${mini ? 'max-w-[200px]' : 'max-w-[320px]'}`}>
+          <div className={`w-full ${mini ? "max-w-[200px]" : "max-w-[320px]"}`}>
             <div className="relative flex items-center">
               <input
                 type="text"
                 disabled={disabled}
                 value={val}
                 onChange={(e) => setInputVal(e.target.value)}
-                placeholder={String(props.placeholder ?? 'Enter crate name...')}
+                placeholder={String(props.placeholder ?? "Enter crate name...")}
                 aria-label="Preview text input"
                 style={{
                   backgroundColor: surface,
                   color: text,
-                  border: `1px solid ${invalid ? '#DC2626' : border}`,
+                  border: `1px solid ${invalid ? "#DC2626" : border}`,
                   borderRadius: rMd,
                 }}
                 className="w-full h-9 px-3 pr-8 text-[13px] outline-none disabled:opacity-55"
@@ -360,7 +513,7 @@ export function ComponentPreview({
               {Boolean(props.clearable) && val && !disabled && (
                 <button
                   type="button"
-                  onClick={() => setInputVal('')}
+                  onClick={() => setInputVal("")}
                   aria-label="Clear input"
                   className="absolute right-2 p-0.5 rounded hover:opacity-80"
                   style={{ color: muted }}
@@ -373,28 +526,44 @@ export function ComponentPreview({
         );
       }
 
-      case 'text-area': {
-        const rows = mini ? 2 : Math.min(6, Math.max(2, Number(props.rows) || 3));
+      case "text-area": {
+        const rows = mini
+          ? 2
+          : Math.min(6, Math.max(2, Number(props.rows) || 3));
         return (
           <textarea
             rows={rows}
             readOnly={mini}
-            defaultValue={mini ? 'GPU-rendered multi-line editor.' : undefined}
-            placeholder={String(props.placeholder ?? 'Describe release notes...')}
+            defaultValue={mini ? "GPU-rendered multi-line editor." : undefined}
+            placeholder={String(
+              props.placeholder ?? "Describe release notes...",
+            )}
             aria-label="Preview textarea"
-            style={{ backgroundColor: surface, color: text, border: `1px solid ${border}`, borderRadius: rMd }}
-            className={`w-full ${mini ? 'max-w-[200px]' : 'max-w-[360px]'} p-3 text-[13px] outline-none resize-y`}
+            style={{
+              backgroundColor: surface,
+              color: text,
+              border: `1px solid ${border}`,
+              borderRadius: rMd,
+            }}
+            className={`w-full ${mini ? "max-w-[200px]" : "max-w-[360px]"} p-3 text-[13px] outline-none resize-y`}
           />
         );
       }
 
-      case 'field': {
-        const err = String(props.error ?? '');
+      case "field": {
+        const err = String(props.error ?? "");
         return (
-          <div className={`w-full ${mini ? 'max-w-[200px]' : 'max-w-[320px]'} flex flex-col gap-1.5`}>
-            <label className="text-xs font-medium flex items-center gap-1" style={{ color: text }}>
-              <span>{String(props.label ?? 'Package Name')}</span>
-              {Boolean(props.required) && <span className="text-red-500">*</span>}
+          <div
+            className={`w-full ${mini ? "max-w-[200px]" : "max-w-[320px]"} flex flex-col gap-1.5`}
+          >
+            <label
+              className="text-xs font-medium flex items-center gap-1"
+              style={{ color: text }}
+            >
+              <span>{String(props.label ?? "Package Name")}</span>
+              {Boolean(props.required) && (
+                <span className="text-red-500">*</span>
+              )}
             </label>
             <input
               type="text"
@@ -403,31 +572,40 @@ export function ComponentPreview({
               style={{
                 backgroundColor: surface,
                 color: text,
-                border: `1px solid ${err ? '#DC2626' : border}`,
+                border: `1px solid ${err ? "#DC2626" : border}`,
                 borderRadius: rMd,
               }}
               className="h-9 px-3 text-[13px] outline-none"
             />
             {!mini && (
-              <span className="text-xs" style={{ color: err ? '#DC2626' : muted }}>
-                {err || String(props.helper ?? 'Lowercase ASCII letters, digits, and hyphens.')}
+              <span
+                className="text-xs"
+                style={{ color: err ? "#DC2626" : muted }}
+              >
+                {err ||
+                  String(
+                    props.helper ??
+                      "Lowercase ASCII letters, digits, and hyphens.",
+                  )}
               </span>
             )}
           </div>
         );
       }
 
-      case 'checkbox': {
+      case "checkbox": {
         const isChecked = checkState ?? Boolean(props.checked);
         const indeterminate = Boolean(props.indeterminate);
         const disabled = Boolean(props.disabled);
         return (
-          <label className={`inline-flex items-center gap-2.5 select-none ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}>
+          <label
+            className={`inline-flex items-center gap-2.5 select-none ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
+          >
             <button
               type="button"
               role="checkbox"
               disabled={disabled}
-              aria-checked={indeterminate ? 'mixed' : isChecked}
+              aria-checked={indeterminate ? "mixed" : isChecked}
               onClick={() => setCheckState(!isChecked)}
               style={{
                 backgroundColor: isChecked || indeterminate ? accent : surface,
@@ -444,17 +622,19 @@ export function ComponentPreview({
               ) : null}
             </button>
             <span className="text-[13px] font-medium" style={{ color: text }}>
-              {String(props.label ?? 'Enable headless snapshot CLI')}
+              {String(props.label ?? "Enable headless snapshot CLI")}
             </span>
           </label>
         );
       }
 
-      case 'switch': {
+      case "switch": {
         const isOn = switchState ?? Boolean(props.checked);
         const disabled = Boolean(props.disabled);
         return (
-          <label className={`inline-flex items-center gap-3 select-none ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}>
+          <label
+            className={`inline-flex items-center gap-3 select-none ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
+          >
             <button
               type="button"
               role="switch"
@@ -462,38 +642,47 @@ export function ComponentPreview({
               aria-checked={isOn}
               onClick={() => setSwitchState(!isOn)}
               style={{
-                backgroundColor: isOn ? accent : isDark ? '#272B35' : '#D4D8E0',
+                backgroundColor: isOn ? accent : isDark ? "#272B35" : "#D4D8E0",
               }}
               className="relative w-10 h-5.5 rounded-full transition-colors shrink-0"
             >
               <span
                 className={`absolute top-0.5 left-0.5 w-4.5 h-4.5 rounded-full bg-white shadow-sm transition-transform ${
-                  isOn ? 'translate-x-4.5' : 'translate-x-0'
+                  isOn ? "translate-x-4.5" : "translate-x-0"
                 }`}
               />
             </button>
             <span className="text-[13px] font-medium" style={{ color: text }}>
-              {String(props.label ?? 'Hardware GPU acceleration')}
+              {String(props.label ?? "Hardware GPU acceleration")}
             </span>
           </label>
         );
       }
 
-      case 'select': {
+      case "select": {
         const options = [
-          { value: 'desktop', label: 'Desktop (macOS/Win/Linux)' },
-          { value: 'android', label: 'Android (NDK / wgpu)' },
-          { value: 'web', label: 'Web (Wasm / WebGPU)' },
+          { value: "desktop", label: "Desktop (macOS/Win/Linux)" },
+          { value: "android", label: "Android (NDK / wgpu)" },
+          { value: "web", label: "Web (Wasm / WebGPU)" },
         ];
-        const current = selectVal ?? String(props.selected ?? 'desktop');
-        const currentLabel = options.find((o) => o.value === current)?.label || String(props.placeholder ?? 'Select target');
+        const current = selectVal ?? String(props.selected ?? "desktop");
+        const currentLabel =
+          options.find((o) => o.value === current)?.label ||
+          String(props.placeholder ?? "Select target");
         return (
-          <div className={`relative w-full ${mini ? 'max-w-[200px]' : 'max-w-[280px]'}`}>
+          <div
+            className={`relative w-full ${mini ? "max-w-[200px]" : "max-w-[280px]"}`}
+          >
             <button
               type="button"
               disabled={Boolean(props.disabled)}
               onClick={() => setSelectOpen((o) => !o)}
-              style={{ backgroundColor: surface, color: text, border: `1px solid ${border}`, borderRadius: rMd }}
+              style={{
+                backgroundColor: surface,
+                color: text,
+                border: `1px solid ${border}`,
+                borderRadius: rMd,
+              }}
               className="w-full h-9 px-3 flex items-center justify-between text-[13px] disabled:opacity-50"
             >
               <span className="truncate">{currentLabel}</span>
@@ -501,7 +690,11 @@ export function ComponentPreview({
             </button>
             {selectOpen && !mini && (
               <div
-                style={{ backgroundColor: surface, border: `1px solid ${border}`, borderRadius: rMd }}
+                style={{
+                  backgroundColor: surface,
+                  border: `1px solid ${border}`,
+                  borderRadius: rMd,
+                }}
                 className="mt-1.5 py-1 shadow-lg z-20 relative"
               >
                 {options.map((opt) => (
@@ -513,10 +706,19 @@ export function ComponentPreview({
                       setSelectOpen(false);
                     }}
                     className="w-full px-3 py-1.5 text-left text-[13px] flex items-center justify-between hover:opacity-80"
-                    style={{ color: text, backgroundColor: current === opt.value ? `${accent}14` : 'transparent' }}
+                    style={{
+                      color: text,
+                      backgroundColor:
+                        current === opt.value ? `${accent}14` : "transparent",
+                    }}
                   >
                     <span>{opt.label}</span>
-                    {current === opt.value && <Check className="w-3.5 h-3.5" style={{ color: accent }} />}
+                    {current === opt.value && (
+                      <Check
+                        className="w-3.5 h-3.5"
+                        style={{ color: accent }}
+                      />
+                    )}
                   </button>
                 ))}
               </div>
@@ -525,27 +727,49 @@ export function ComponentPreview({
         );
       }
 
-      case 'combobox': {
-        const items = ['rune_kit::button', 'rune_kit::card', 'rune_kit::dialog', 'rune_kit::select', 'rune_kit::table'];
-        const q = comboQuery ?? String(props.query ?? '');
-        const filtered = items.filter((item) => item.toLowerCase().includes(q.toLowerCase()));
+      case "combobox": {
+        const items = [
+          "rune_kit::button",
+          "rune_kit::card",
+          "rune_kit::dialog",
+          "rune_kit::select",
+          "rune_kit::table",
+        ];
+        const q = comboQuery ?? String(props.query ?? "");
+        const filtered = items.filter((item) =>
+          item.toLowerCase().includes(q.toLowerCase()),
+        );
         return (
-          <div className={`w-full ${mini ? 'max-w-[200px]' : 'max-w-[300px]'}`}>
+          <div className={`w-full ${mini ? "max-w-[200px]" : "max-w-[300px]"}`}>
             <div className="relative flex items-center">
-              <Search className="w-3.5 h-3.5 absolute left-3 opacity-50" style={{ color: muted }} />
+              <Search
+                className="w-3.5 h-3.5 absolute left-3 opacity-50"
+                style={{ color: muted }}
+              />
               <input
                 type="text"
                 value={q}
                 onChange={(e) => setComboQuery(e.target.value)}
-                placeholder={String(props.placeholder ?? 'Filter components...')}
+                placeholder={String(
+                  props.placeholder ?? "Filter components...",
+                )}
                 aria-label="Preview combobox filter"
-                style={{ backgroundColor: surface, color: text, border: `1px solid ${border}`, borderRadius: rMd }}
+                style={{
+                  backgroundColor: surface,
+                  color: text,
+                  border: `1px solid ${border}`,
+                  borderRadius: rMd,
+                }}
                 className="w-full h-9 pl-8 pr-3 text-[13px] outline-none"
               />
             </div>
             {!mini && (
               <div
-                style={{ backgroundColor: surface, border: `1px solid ${border}`, borderRadius: rMd }}
+                style={{
+                  backgroundColor: surface,
+                  border: `1px solid ${border}`,
+                  borderRadius: rMd,
+                }}
                 className="mt-1.5 py-1 divide-y"
               >
                 {filtered.length === 0 ? (
@@ -554,7 +778,11 @@ export function ComponentPreview({
                   </div>
                 ) : (
                   filtered.slice(0, 4).map((item) => (
-                    <div key={item} className="px-3 py-1.5 font-mono text-xs border-0" style={{ color: text }}>
+                    <div
+                      key={item}
+                      className="px-3 py-1.5 font-mono text-xs border-0"
+                      style={{ color: text }}
+                    >
                       {item}
                     </div>
                   ))
@@ -565,42 +793,59 @@ export function ComponentPreview({
         );
       }
 
-      case 'progress': {
+      case "progress": {
         const val = Math.min(100, Math.max(0, Number(props.value) || 0));
         const indeterminate = Boolean(props.indeterminate);
         return (
-          <div className={`w-full ${mini ? 'max-w-[200px]' : 'max-w-[320px]'} flex flex-col gap-1.5`}>
+          <div
+            className={`w-full ${mini ? "max-w-[200px]" : "max-w-[320px]"} flex flex-col gap-1.5`}
+          >
             {Boolean(props.showLabel) && (
-              <div className="flex items-center justify-between text-xs font-medium tabular-nums" style={{ color: muted }}>
+              <div
+                className="flex items-center justify-between text-xs font-medium tabular-nums"
+                style={{ color: muted }}
+              >
                 <span>Compiling crate</span>
-                <span style={{ color: text }}>{indeterminate ? 'Working...' : `${val}%`}</span>
+                <span style={{ color: text }}>
+                  {indeterminate ? "Working..." : `${val}%`}
+                </span>
               </div>
             )}
             <div
-              style={{ backgroundColor: isDark ? '#23262F' : '#E2E8F0', borderRadius: rSm }}
+              style={{
+                backgroundColor: isDark ? "#23262F" : "#E2E8F0",
+                borderRadius: rSm,
+              }}
               className="w-full h-2 overflow-hidden"
             >
               <div
                 style={{
                   backgroundColor: accent,
-                  width: indeterminate ? '45%' : `${val}%`,
+                  width: indeterminate ? "45%" : `${val}%`,
                   borderRadius: rSm,
                 }}
-                className={`h-full transition-all duration-300 ${indeterminate ? 'animate-pulse translate-x-1/2' : ''}`}
+                className={`h-full transition-all duration-300 ${indeterminate ? "animate-pulse translate-x-1/2" : ""}`}
               />
             </div>
           </div>
         );
       }
 
-      case 'spinner': {
-        const size = String(props.size ?? 'md');
-        const dim = size === 'sm' ? 'w-3.5 h-3.5' : size === 'lg' ? 'w-7 h-7' : 'w-5 h-5';
+      case "spinner": {
+        const size = String(props.size ?? "md");
+        const dim =
+          size === "sm" ? "w-3.5 h-3.5" : size === "lg" ? "w-7 h-7" : "w-5 h-5";
         return (
           <div className="inline-flex items-center gap-2.5">
-            <Loader2 className={`${dim} animate-spin`} style={{ color: accent }} />
+            <Loader2
+              className={`${dim} animate-spin`}
+              style={{ color: accent }}
+            />
             {Boolean(props.label) && (
-              <span className="text-[13px] font-medium" style={{ color: muted }}>
+              <span
+                className="text-[13px] font-medium"
+                style={{ color: muted }}
+              >
                 {String(props.label)}
               </span>
             )}
@@ -608,13 +853,20 @@ export function ComponentPreview({
         );
       }
 
-      case 'skeleton': {
-        const lines = mini ? 2 : Math.min(6, Math.max(1, Number(props.lines) || 3));
-        const bg = isDark ? '#23262F' : '#E2E8F0';
+      case "skeleton": {
+        const lines = mini
+          ? 2
+          : Math.min(6, Math.max(1, Number(props.lines) || 3));
+        const bg = isDark ? "#23262F" : "#E2E8F0";
         return (
-          <div className={`w-full ${mini ? 'max-w-[200px]' : 'max-w-[320px]'} flex items-start gap-3`}>
+          <div
+            className={`w-full ${mini ? "max-w-[200px]" : "max-w-[320px]"} flex items-start gap-3`}
+          >
             {Boolean(props.showAvatar) && (
-              <div className="w-9 h-9 rounded-full shrink-0 animate-pulse" style={{ backgroundColor: bg }} />
+              <div
+                className="w-9 h-9 rounded-full shrink-0 animate-pulse"
+                style={{ backgroundColor: bg }}
+              />
             )}
             <div className="flex-1 flex flex-col gap-2 pt-1">
               {Array.from({ length: lines }).map((_, idx) => (
@@ -623,7 +875,7 @@ export function ComponentPreview({
                   className="h-2.5 rounded animate-pulse"
                   style={{
                     backgroundColor: bg,
-                    width: idx === 0 ? '48%' : idx % 2 === 1 ? '94%' : '72%',
+                    width: idx === 0 ? "48%" : idx % 2 === 1 ? "94%" : "72%",
                   }}
                 />
               ))}
@@ -632,16 +884,27 @@ export function ComponentPreview({
         );
       }
 
-      case 'toast': {
-        const tone = String(props.tone ?? 'success');
+      case "toast": {
+        const tone = String(props.tone ?? "success");
         const color =
-          tone === 'danger' ? '#EF4444' : tone === 'warning' ? '#F59E0B' : tone === 'success' ? '#10B981' : accent;
+          tone === "danger"
+            ? "#EF4444"
+            : tone === "warning"
+              ? "#F59E0B"
+              : tone === "success"
+                ? "#10B981"
+                : accent;
         if (!toastVisible && !mini) {
           return (
             <button
               type="button"
               onClick={() => setToastVisible(true)}
-              style={{ backgroundColor: surface, color: text, border: `1px solid ${border}`, borderRadius: rMd }}
+              style={{
+                backgroundColor: surface,
+                color: text,
+                border: `1px solid ${border}`,
+                borderRadius: rMd,
+              }}
               className="px-3.5 py-2 text-xs font-medium"
             >
               Show Toast Again
@@ -650,18 +913,30 @@ export function ComponentPreview({
         }
         return (
           <div
-            style={{ backgroundColor: surface, border: `1px solid ${border}`, borderRadius: rLg }}
-            className={`w-full ${mini ? 'max-w-[220px] p-2.5' : 'max-w-[340px] p-3.5'} shadow-sm flex items-start justify-between gap-3`}
+            style={{
+              backgroundColor: surface,
+              border: `1px solid ${border}`,
+              borderRadius: rLg,
+            }}
+            className={`w-full ${mini ? "max-w-[220px] p-2.5" : "max-w-[340px] p-3.5"} shadow-sm flex items-start justify-between gap-3`}
           >
             <div className="flex items-start gap-2.5 min-w-0">
-              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" style={{ color }} />
+              <CheckCircle2
+                className="w-4 h-4 shrink-0 mt-0.5"
+                style={{ color }}
+              />
               <div className="min-w-0">
-                <div className="text-[13px] font-semibold truncate" style={{ color: text }}>
-                  {String(props.title ?? 'Export bundle written')}
+                <div
+                  className="text-[13px] font-semibold truncate"
+                  style={{ color: text }}
+                >
+                  {String(props.title ?? "Export bundle written")}
                 </div>
                 {!mini && (
                   <div className="text-xs mt-0.5" style={{ color: muted }}>
-                    {String(props.description ?? 'Saved 7 files to ./my-rune-app')}
+                    {String(
+                      props.description ?? "Saved 7 files to ./my-rune-app",
+                    )}
                   </div>
                 )}
               </div>
@@ -681,19 +956,22 @@ export function ComponentPreview({
         );
       }
 
-      case 'tabs': {
-        const items = ['Preview', 'Rust Code', 'API Docs'];
-        const underline = props.variant === 'underline';
+      case "tabs": {
+        const items = ["Preview", "Rust Code", "API Docs"];
+        const underline = props.variant === "underline";
         const fullWidth = Boolean(props.fullWidth);
         return (
-          <div className={fullWidth ? 'w-full max-w-[360px]' : ''}>
+          <div className={fullWidth ? "w-full max-w-[360px]" : ""}>
             <div
               style={
                 underline
                   ? { borderBottom: `1px solid ${border}` }
-                  : { backgroundColor: isDark ? '#1A1D24' : '#E7E9EE', borderRadius: rMd }
+                  : {
+                      backgroundColor: isDark ? "#1A1D24" : "#E7E9EE",
+                      borderRadius: rMd,
+                    }
               }
-              className={`flex items-center gap-1 ${underline ? '' : 'p-1'}`}
+              className={`flex items-center gap-1 ${underline ? "" : "p-1"}`}
             >
               {items.map((label, idx) => {
                 const active = tabIdx === idx;
@@ -706,15 +984,15 @@ export function ComponentPreview({
                       underline
                         ? {
                             color: active ? text : muted,
-                            borderBottom: `2px solid ${active ? accent : 'transparent'}`,
+                            borderBottom: `2px solid ${active ? accent : "transparent"}`,
                           }
                         : {
-                            backgroundColor: active ? surface : 'transparent',
+                            backgroundColor: active ? surface : "transparent",
                             color: active ? text : muted,
                             borderRadius: rSm,
                           }
                     }
-                    className={`${fullWidth ? 'flex-1' : ''} px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors`}
+                    className={`${fullWidth ? "flex-1" : ""} px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors`}
                   >
                     {label}
                   </button>
@@ -725,15 +1003,25 @@ export function ComponentPreview({
         );
       }
 
-      case 'accordion': {
+      case "accordion": {
         const sections = [
-          { title: 'Desktop target', body: 'Uses native wgpu Metal, DX12, or Vulkan backend.' },
-          { title: 'Android target', body: 'Ships touch-safe hit padding and NDK lifecycle hooks.' },
+          {
+            title: "Desktop target",
+            body: "Uses native wgpu Metal, DX12, or Vulkan backend.",
+          },
+          {
+            title: "Android target",
+            body: "Ships touch-safe hit padding and NDK lifecycle hooks.",
+          },
         ];
         return (
           <div
-            style={{ backgroundColor: surface, border: `1px solid ${border}`, borderRadius: rMd }}
-            className={`w-full ${mini ? 'max-w-[220px]' : 'max-w-[360px]'} divide-y overflow-hidden`}
+            style={{
+              backgroundColor: surface,
+              border: `1px solid ${border}`,
+              borderRadius: rMd,
+            }}
+            className={`w-full ${mini ? "max-w-[220px]" : "max-w-[360px]"} divide-y overflow-hidden`}
           >
             {sections.map((sec, idx) => {
               const isOpen = openAccordion.includes(idx);
@@ -744,7 +1032,9 @@ export function ComponentPreview({
                     onClick={() => {
                       if (props.multiple) {
                         setOpenAccordion((prev) =>
-                          prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx]
+                          prev.includes(idx)
+                            ? prev.filter((i) => i !== idx)
+                            : [...prev, idx],
                         );
                       } else {
                         setOpenAccordion(isOpen ? [] : [idx]);
@@ -754,10 +1044,16 @@ export function ComponentPreview({
                     style={{ color: text }}
                   >
                     <span>{sec.title}</span>
-                    <ChevronRight className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-90' : ''}`} style={{ color: muted }} />
+                    <ChevronRight
+                      className={`w-3.5 h-3.5 transition-transform ${isOpen ? "rotate-90" : ""}`}
+                      style={{ color: muted }}
+                    />
                   </button>
                   {isOpen && !mini && (
-                    <div className="px-3.5 pb-3 text-xs leading-relaxed" style={{ color: muted }}>
+                    <div
+                      className="px-3.5 pb-3 text-xs leading-relaxed"
+                      style={{ color: muted }}
+                    >
                       {sec.body}
                     </div>
                   )}
@@ -768,17 +1064,32 @@ export function ComponentPreview({
         );
       }
 
-      case 'dialog': {
+      case "dialog": {
         if (mini) {
           return (
             <div
-              style={{ backgroundColor: surface, border: `1px solid ${border}`, borderRadius: rLg }}
+              style={{
+                backgroundColor: surface,
+                border: `1px solid ${border}`,
+                borderRadius: rLg,
+              }}
               className="w-full max-w-[210px] p-3 shadow-sm"
             >
-              <div className="text-xs font-semibold" style={{ color: text }}>Export Rust Crate</div>
-              <div className="text-[11px] mt-1" style={{ color: muted }}>Cargo.toml + theme.rs</div>
+              <div className="text-xs font-semibold" style={{ color: text }}>
+                Export Rust Crate
+              </div>
+              <div className="text-[11px] mt-1" style={{ color: muted }}>
+                Cargo.toml + theme.rs
+              </div>
               <div className="mt-2.5 flex justify-end gap-1.5">
-                <span className="px-2 py-0.5 text-[10px] font-medium" style={{ backgroundColor: accent, color: accentInk, borderRadius: rSm }}>
+                <span
+                  className="px-2 py-0.5 text-[10px] font-medium"
+                  style={{
+                    backgroundColor: accent,
+                    color: accentInk,
+                    borderRadius: rSm,
+                  }}
+                >
                   Generate
                 </span>
               </div>
@@ -791,19 +1102,30 @@ export function ComponentPreview({
               <button
                 type="button"
                 onClick={() => setDialogOpen(true)}
-                style={{ backgroundColor: accent, color: accentInk, borderRadius: rMd }}
+                style={{
+                  backgroundColor: accent,
+                  color: accentInk,
+                  borderRadius: rMd,
+                }}
                 className="px-4 py-2 text-xs font-medium hover:opacity-90 transition-opacity"
               >
                 Open Dialog Preview
               </button>
             ) : (
               <div
-                style={{ backgroundColor: surface, border: `1px solid ${border}`, borderRadius: rLg }}
+                style={{
+                  backgroundColor: surface,
+                  border: `1px solid ${border}`,
+                  borderRadius: rLg,
+                }}
                 className="w-full p-5 shadow-xl"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="font-display font-semibold text-base" style={{ color: text }}>
-                    {String(props.title ?? 'Export Rust Crate')}
+                  <div
+                    className="font-display font-semibold text-base"
+                    style={{ color: text }}
+                  >
+                    {String(props.title ?? "Export Rust Crate")}
                   </div>
                   <button
                     type="button"
@@ -814,8 +1136,14 @@ export function ComponentPreview({
                     <X className="w-4 h-4" />
                   </button>
                 </div>
-                <p className="mt-1.5 text-[13px] leading-relaxed" style={{ color: muted }}>
-                  {String(props.description ?? 'Generate Cargo.toml, theme.rs, and platform entry points.')}
+                <p
+                  className="mt-1.5 text-[13px] leading-relaxed"
+                  style={{ color: muted }}
+                >
+                  {String(
+                    props.description ??
+                      "Generate Cargo.toml, theme.rs, and platform entry points.",
+                  )}
                 </p>
                 <div className="mt-5 flex justify-end gap-2">
                   <button
@@ -829,10 +1157,14 @@ export function ComponentPreview({
                   <button
                     type="button"
                     onClick={() => setDialogOpen(false)}
-                    style={{ backgroundColor: accent, color: accentInk, borderRadius: rMd }}
+                    style={{
+                      backgroundColor: accent,
+                      color: accentInk,
+                      borderRadius: rMd,
+                    }}
                     className="px-3.5 py-1.5 text-xs font-medium"
                   >
-                    {String(props.confirmLabel ?? 'Generate Files')}
+                    {String(props.confirmLabel ?? "Generate Files")}
                   </button>
                 </div>
               </div>
@@ -841,24 +1173,38 @@ export function ComponentPreview({
         );
       }
 
-      case 'popover': {
+      case "popover": {
         return (
           <div className="relative inline-flex flex-col items-center gap-2">
             <button
               type="button"
               onClick={() => setPopoverOpen((p) => !p)}
-              style={{ backgroundColor: surface, color: text, border: `1px solid ${border}`, borderRadius: rMd }}
+              style={{
+                backgroundColor: surface,
+                color: text,
+                border: `1px solid ${border}`,
+                borderRadius: rMd,
+              }}
               className="px-3.5 py-1.5 text-xs font-medium"
             >
-              {String(props.triggerLabel ?? 'Theme Options')}
+              {String(props.triggerLabel ?? "Theme Options")}
             </button>
             {(popoverOpen || mini) && (
               <div
-                style={{ backgroundColor: surface, border: `1px solid ${border}`, borderRadius: rMd }}
-                className={`${mini ? 'w-44 p-2.5' : 'w-56 p-3.5'} shadow-lg`}
+                style={{
+                  backgroundColor: surface,
+                  border: `1px solid ${border}`,
+                  borderRadius: rMd,
+                }}
+                className={`${mini ? "w-44 p-2.5" : "w-56 p-3.5"} shadow-lg`}
               >
-                <div className="text-xs font-semibold" style={{ color: text }}>Kit Preset</div>
-                <div className="text-[11px] mt-0.5 leading-snug" style={{ color: muted }}>
+                <div className="text-xs font-semibold" style={{ color: text }}>
+                  Kit Preset
+                </div>
+                <div
+                  className="text-[11px] mt-0.5 leading-snug"
+                  style={{ color: muted }}
+                >
                   Switch tokens live with zero recompile.
                 </div>
               </div>
@@ -867,47 +1213,84 @@ export function ComponentPreview({
         );
       }
 
-      case 'split-view': {
+      case "split-view": {
         return (
           <div
-            style={{ backgroundColor: surface, border: `1px solid ${border}`, borderRadius: rMd }}
-            className={`w-full ${mini ? 'h-20 max-w-[220px]' : 'h-36 max-w-[440px]'} flex overflow-hidden`}
+            style={{
+              backgroundColor: surface,
+              border: `1px solid ${border}`,
+              borderRadius: rMd,
+            }}
+            className={`w-full ${mini ? "h-20 max-w-[220px]" : "h-36 max-w-[440px]"} flex overflow-hidden`}
           >
             <div
-              style={{ backgroundColor: canvas, borderRight: `1px solid ${border}`, width: mini ? '36%' : `${Math.min(180, Math.max(96, Number(props.ratio) * 0.6 || 130))}px` }}
+              style={{
+                backgroundColor: canvas,
+                borderRight: `1px solid ${border}`,
+                width: mini
+                  ? "36%"
+                  : `${Math.min(180, Math.max(96, Number(props.ratio) * 0.6 || 130))}px`,
+              }}
               className="p-2.5 text-[11px] font-medium shrink-0"
             >
               <div style={{ color: text }}>Sidebar</div>
-              {!mini && <div className="mt-1 opacity-60 font-mono text-[10px]" style={{ color: muted }}>resizable</div>}
+              {!mini && (
+                <div
+                  className="mt-1 opacity-60 font-mono text-[10px]"
+                  style={{ color: muted }}
+                >
+                  resizable
+                </div>
+              )}
             </div>
             <div className="flex-1 p-2.5 text-[11px]" style={{ color: muted }}>
-              <div className="font-medium" style={{ color: text }}>Main Canvas</div>
+              <div className="font-medium" style={{ color: text }}>
+                Main Canvas
+              </div>
               {!mini && <div className="mt-1">SplitView::horizontal()</div>}
             </div>
           </div>
         );
       }
 
-      case 'data-table': {
+      case "data-table": {
         const rows = [
-          { name: 'rune-core', target: 'All', count: 14 },
-          { name: 'rune-kit', target: 'All', count: 22 },
-          { name: 'kit-gallery', target: 'Desktop / Web', count: 38 },
+          { name: "rune-core", target: "All", count: 14 },
+          { name: "rune-kit", target: "All", count: 22 },
+          { name: "kit-gallery", target: "Desktop / Web", count: 38 },
         ];
-        const sorted = [...rows].sort((a, b) => (sortAsc ? a.count - b.count : b.count - a.count));
+        const sorted = [...rows].sort((a, b) =>
+          sortAsc ? a.count - b.count : b.count - a.count,
+        );
         return (
           <div
-            style={{ backgroundColor: surface, border: `1px solid ${border}`, borderRadius: rMd }}
-            className={`w-full ${mini ? 'max-w-[220px]' : 'max-w-[420px]'} overflow-hidden text-xs`}
+            style={{
+              backgroundColor: surface,
+              border: `1px solid ${border}`,
+              borderRadius: rMd,
+            }}
+            className={`w-full ${mini ? "max-w-[220px]" : "max-w-[420px]"} overflow-hidden text-xs`}
           >
             <table className="w-full border-collapse">
               <thead>
-                <tr style={{ backgroundColor: canvas, borderBottom: `1px solid ${border}`, color: muted }}>
+                <tr
+                  style={{
+                    backgroundColor: canvas,
+                    borderBottom: `1px solid ${border}`,
+                    color: muted,
+                  }}
+                >
                   <th className="text-left px-3 py-2 font-medium">Crate</th>
-                  {!mini && <th className="text-left px-3 py-2 font-medium">Target</th>}
+                  {!mini && (
+                    <th className="text-left px-3 py-2 font-medium">Target</th>
+                  )}
                   <th className="text-right px-3 py-2 font-medium">
-                    <button type="button" onClick={() => setSortAsc((s) => !s)} className="hover:opacity-80">
-                      Items {sortAsc ? '↑' : '↓'}
+                    <button
+                      type="button"
+                      onClick={() => setSortAsc((s) => !s)}
+                      className="hover:opacity-80"
+                    >
+                      Items {sortAsc ? "↑" : "↓"}
                     </button>
                   </th>
                 </tr>
@@ -917,14 +1300,30 @@ export function ComponentPreview({
                   <tr
                     key={r.name}
                     style={{
-                      borderTop: i > 0 ? `1px solid ${border}` : 'none',
-                      backgroundColor: props.striped && i % 2 === 1 ? canvas : 'transparent',
+                      borderTop: i > 0 ? `1px solid ${border}` : "none",
+                      backgroundColor:
+                        props.striped && i % 2 === 1 ? canvas : "transparent",
                       color: text,
                     }}
                   >
-                    <td className={`px-3 font-mono ${props.compact ? 'py-1.5' : 'py-2.5'}`}>{r.name}</td>
-                    {!mini && <td className={`px-3 ${props.compact ? 'py-1.5' : 'py-2.5'}`} style={{ color: muted }}>{r.target}</td>}
-                    <td className={`px-3 text-right font-mono tabular-nums ${props.compact ? 'py-1.5' : 'py-2.5'}`}>{r.count}</td>
+                    <td
+                      className={`px-3 font-mono ${props.compact ? "py-1.5" : "py-2.5"}`}
+                    >
+                      {r.name}
+                    </td>
+                    {!mini && (
+                      <td
+                        className={`px-3 ${props.compact ? "py-1.5" : "py-2.5"}`}
+                        style={{ color: muted }}
+                      >
+                        {r.target}
+                      </td>
+                    )}
+                    <td
+                      className={`px-3 text-right font-mono tabular-nums ${props.compact ? "py-1.5" : "py-2.5"}`}
+                    >
+                      {r.count}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -933,46 +1332,76 @@ export function ComponentPreview({
         );
       }
 
-      case 'tree-view': {
+      case "tree-view": {
         const toggleDir = (id: string) =>
-          setExpandedDirs((prev) => (prev.includes(id) ? prev.filter((d) => d !== id) : [...prev, id]));
+          setExpandedDirs((prev) =>
+            prev.includes(id) ? prev.filter((d) => d !== id) : [...prev, id],
+          );
         return (
           <div
-            style={{ backgroundColor: surface, border: `1px solid ${border}`, borderRadius: rMd }}
-            className={`w-full ${mini ? 'max-w-[200px] p-2' : 'max-w-[280px] p-3'} text-xs font-mono`}
+            style={{
+              backgroundColor: surface,
+              border: `1px solid ${border}`,
+              borderRadius: rMd,
+            }}
+            className={`w-full ${mini ? "max-w-[200px] p-2" : "max-w-[280px] p-3"} text-xs font-mono`}
           >
             <button
               type="button"
-              onClick={() => toggleDir('crates')}
+              onClick={() => toggleDir("crates")}
               className="w-full flex items-center gap-1.5 py-1 hover:opacity-80"
               style={{ color: text }}
             >
-              <ChevronRight className={`w-3.5 h-3.5 transition-transform ${expandedDirs.includes('crates') ? 'rotate-90' : ''}`} />
+              <ChevronRight
+                className={`w-3.5 h-3.5 transition-transform ${expandedDirs.includes("crates") ? "rotate-90" : ""}`}
+              />
               <Folder className="w-3.5 h-3.5" style={{ color: accent }} />
               <span>crates</span>
             </button>
-            {expandedDirs.includes('crates') && (
-              <div className="pl-4" style={props.showGuides ? { borderLeft: `1px solid ${border}`, marginLeft: '7px' } : undefined}>
+            {expandedDirs.includes("crates") && (
+              <div
+                className="pl-4"
+                style={
+                  props.showGuides
+                    ? { borderLeft: `1px solid ${border}`, marginLeft: "7px" }
+                    : undefined
+                }
+              >
                 <button
                   type="button"
-                  onClick={() => toggleDir('rune-kit')}
+                  onClick={() => toggleDir("rune-kit")}
                   className="w-full flex items-center gap-1.5 py-1 hover:opacity-80"
                   style={{ color: text }}
                 >
-                  <ChevronRight className={`w-3.5 h-3.5 transition-transform ${expandedDirs.includes('rune-kit') ? 'rotate-90' : ''}`} />
+                  <ChevronRight
+                    className={`w-3.5 h-3.5 transition-transform ${expandedDirs.includes("rune-kit") ? "rotate-90" : ""}`}
+                  />
                   <Folder className="w-3.5 h-3.5 opacity-70" />
                   <span>rune-kit</span>
                 </button>
-                {expandedDirs.includes('rune-kit') && !mini && (
-                  <div className="pl-4" style={props.showGuides ? { borderLeft: `1px solid ${border}`, marginLeft: '7px' } : undefined}>
-                    {['button.rs', 'dialog.rs', 'lib.rs'].map((file) => (
+                {expandedDirs.includes("rune-kit") && !mini && (
+                  <div
+                    className="pl-4"
+                    style={
+                      props.showGuides
+                        ? {
+                            borderLeft: `1px solid ${border}`,
+                            marginLeft: "7px",
+                          }
+                        : undefined
+                    }
+                  >
+                    {["button.rs", "dialog.rs", "lib.rs"].map((file) => (
                       <button
                         key={file}
                         type="button"
                         onClick={() => setSelectedFile(file)}
                         style={{
                           color: selectedFile === file ? accent : muted,
-                          backgroundColor: selectedFile === file ? `${accent}14` : 'transparent',
+                          backgroundColor:
+                            selectedFile === file
+                              ? `${accent}14`
+                              : "transparent",
                           borderRadius: rSm,
                         }}
                         className="w-full flex items-center gap-1.5 py-1 px-1.5 text-left"
@@ -1007,9 +1436,14 @@ export function ComponentPreview({
   }
 
   // Full framed preview stage adapting to Desktop, Android, and Web targets
-  const frameWidth = platform === 'android' ? 'max-w-[360px]' : 'w-full max-w-[680px]';
+  const frameWidth =
+    platform === "android" ? "max-w-[360px]" : "w-full max-w-[680px]";
   const chromeLabel =
-    platform === 'android' ? 'Android · 44dp touch' : platform === 'web' ? 'Web · Wasm canvas' : 'Desktop · wgpu';
+    platform === "android"
+      ? "Android · 44dp touch"
+      : platform === "web"
+        ? "Web · Wasm canvas"
+        : "Desktop · wgpu";
 
   return (
     <div
@@ -1018,11 +1452,17 @@ export function ComponentPreview({
     >
       {/* Subtle platform frame bar */}
       <div
-        style={{ backgroundColor: surface, borderBottom: `1px solid ${border}`, color: muted }}
+        style={{
+          backgroundColor: surface,
+          borderBottom: `1px solid ${border}`,
+          color: muted,
+        }}
         className="flex items-center justify-between gap-3 px-3.5 py-2 text-[11px] font-mono"
       >
         <span className="whitespace-nowrap truncate">{chromeLabel}</span>
-        <span className="whitespace-nowrap shrink-0">{kit} · {theme}</span>
+        <span className="whitespace-nowrap shrink-0">
+          {kit} · {theme}
+        </span>
       </div>
       <div className="preview-stage-grid min-h-[250px] p-6 sm:p-8 flex items-center justify-center">
         {inspectorStyle ? (

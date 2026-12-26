@@ -1,27 +1,48 @@
-import { useState } from 'react';
-import { ArrowUpRight, Check, Columns3, Copy, Globe, Monitor, Plus, RotateCcw, Search, Smartphone, X } from 'lucide-react';
-import { COMPONENT_CATEGORIES, getDefaultProps, RUNE_COMPONENTS } from '../data/components';
-import { ComponentCategory, KitPreset, PlatformTarget, ThemeMode } from '../types/rune';
+import { useState } from "react";
+import {
+  ArrowUpRight,
+  Check,
+  Columns3,
+  Copy,
+  Globe,
+  Monitor,
+  Plus,
+  RotateCcw,
+  Search,
+  Smartphone,
+  X,
+} from "lucide-react";
+import {
+  COMPONENT_CATEGORIES,
+  getDefaultProps,
+  RUNE_COMPONENTS,
+} from "../data/components";
+import {
+  ComponentCategory,
+  KitPreset,
+  PlatformTarget,
+  ThemeMode,
+} from "../types/rune";
 import {
   countByPlatform,
   filterAndSortComponents,
   hasActiveFilters,
   SortOption,
-} from '../utils/componentFilter';
-import { generateComponentSnippet } from '../utils/rustGenerator';
-import { ComponentPreview } from './ComponentPreview';
+} from "../utils/componentFilter";
+import { generateComponentSnippet } from "../utils/rustGenerator";
+import { ComponentPreview } from "./ComponentPreview";
 
 interface OverviewGridProps {
   search: string;
-  category: ComponentCategory | 'All';
-  platformFilter: PlatformTarget | 'all';
+  category: ComponentCategory | "All";
+  platformFilter: PlatformTarget | "all";
   kit: KitPreset;
   theme: ThemeMode;
   accentHex: string;
   exportQueue: string[];
   onSearchChange: (val: string) => void;
-  onCategoryChange: (cat: ComponentCategory | 'All') => void;
-  onPlatformFilterChange: (plat: PlatformTarget | 'all') => void;
+  onCategoryChange: (cat: ComponentCategory | "All") => void;
+  onPlatformFilterChange: (plat: PlatformTarget | "all") => void;
   onResetFilters: () => void;
   onKitChange: (kit: KitPreset) => void;
   onSelectComponent: (id: string) => void;
@@ -46,7 +67,7 @@ export function OverviewGrid({
   onToggleExport,
   onCompareThemes,
 }: OverviewGridProps) {
-  const [sortBy, setSortBy] = useState<SortOption>('default');
+  const [sortBy, setSortBy] = useState<SortOption>("default");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const filtered = filterAndSortComponents(RUNE_COMPONENTS, {
@@ -57,27 +78,41 @@ export function OverviewGrid({
   });
 
   const platformCounts = countByPlatform(RUNE_COMPONENTS, search, category);
-  const filtersActive = hasActiveFilters({ query: search, category, platform: platformFilter });
+  const filtersActive = hasActiveFilters({
+    query: search,
+    category,
+    platform: platformFilter,
+  });
 
   const handleQuickCopy = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
     const doc = RUNE_COMPONENTS.find((c) => c.id === id);
     if (!doc) return;
-    const code = generateComponentSnippet(doc, getDefaultProps(doc), 'desktop', kit, theme, accentHex);
+    const code = generateComponentSnippet(
+      doc,
+      getDefaultProps(doc),
+      "desktop",
+      kit,
+      theme,
+      accentHex,
+    );
     try {
       await navigator.clipboard.writeText(code);
     } catch {
-      const area = document.createElement('textarea');
+      const area = document.createElement("textarea");
       area.value = code;
-      area.style.position = 'fixed';
-      area.style.opacity = '0';
+      area.style.position = "fixed";
+      area.style.opacity = "0";
       document.body.appendChild(area);
       area.select();
-      document.execCommand('copy');
+      document.execCommand("copy");
       document.body.removeChild(area);
     }
     setCopiedId(id);
-    window.setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1600);
+    window.setTimeout(
+      () => setCopiedId((prev) => (prev === id ? null : prev)),
+      1600,
+    );
   };
 
   return (
@@ -92,33 +127,39 @@ export function OverviewGrid({
             Component gallery for native Rust UI
           </h1>
           <p className="mt-2.5 text-[15px] leading-relaxed text-slate-600 dark:text-slate-400 max-w-xl">
-            Inspect live interactive previews, tune Kit tokens in light and dark mode, copy idiomatic Rust snippets, and export ready-to-compile crates for Desktop, Android, and Web.
+            Inspect live interactive previews, tune Kit tokens in light and dark
+            mode, copy idiomatic Rust snippets, and export ready-to-compile
+            crates for Desktop, Android, and Web.
           </p>
         </div>
 
         {/* Kit Preset selector matching kit-gallery --kit */}
         <div className="flex flex-col gap-1.5 shrink-0">
-          <span className="text-xs text-slate-500 dark:text-slate-400">Kit Theme Preset</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">
+            Kit Theme Preset
+          </span>
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex items-center p-1 rounded-lg bg-slate-200/70 dark:bg-[#171A21]">
-              {(['neutral', 'opencode', 'palette'] as KitPreset[]).map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => onKitChange(preset)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md capitalize transition-colors whitespace-nowrap shrink-0 ${
-                    kit === preset
-                      ? 'bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-sm'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  {preset}
-                </button>
-              ))}
+              {(["neutral", "opencode", "palette"] as KitPreset[]).map(
+                (preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => onKitChange(preset)}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-md capitalize transition-colors whitespace-nowrap shrink-0 ${
+                      kit === preset
+                        ? "bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-sm"
+                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ),
+              )}
             </div>
             <button
               type="button"
-              onClick={() => onCompareThemes(filtered[0]?.id || 'button')}
+              onClick={() => onCompareThemes(filtered[0]?.id || "button")}
               className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium rounded-lg border border-slate-200 dark:border-[#2B303C] bg-white dark:bg-[#14171D] text-slate-700 dark:text-slate-200 hover:border-[#D9480F]/50 dark:hover:border-[#FB923C]/50 transition-colors whitespace-nowrap shrink-0"
             >
               <Columns3 className="w-3.5 h-3.5" />
@@ -145,7 +186,7 @@ export function OverviewGrid({
             {search && (
               <button
                 type="button"
-                onClick={() => onSearchChange('')}
+                onClick={() => onSearchChange("")}
                 aria-label="Clear gallery search"
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white"
               >
@@ -161,25 +202,49 @@ export function OverviewGrid({
               aria-label="Filter by platform"
               className="inline-flex items-center p-1 rounded-lg bg-slate-200/70 dark:bg-[#171A21] overflow-x-auto max-w-full"
             >
-              {([
-                { id: 'all', label: 'All', Icon: null, count: platformCounts.all },
-                { id: 'desktop', label: 'Desktop', Icon: Monitor, count: platformCounts.desktop },
-                { id: 'android', label: 'Android', Icon: Smartphone, count: platformCounts.android },
-                { id: 'web', label: 'Web', Icon: Globe, count: platformCounts.web },
-              ] as const).map(({ id, label, Icon, count }) => (
+              {(
+                [
+                  {
+                    id: "all",
+                    label: "All",
+                    Icon: null,
+                    count: platformCounts.all,
+                  },
+                  {
+                    id: "desktop",
+                    label: "Desktop",
+                    Icon: Monitor,
+                    count: platformCounts.desktop,
+                  },
+                  {
+                    id: "android",
+                    label: "Android",
+                    Icon: Smartphone,
+                    count: platformCounts.android,
+                  },
+                  {
+                    id: "web",
+                    label: "Web",
+                    Icon: Globe,
+                    count: platformCounts.web,
+                  },
+                ] as const
+              ).map(({ id, label, Icon, count }) => (
                 <button
                   key={id}
                   type="button"
                   onClick={() => onPlatformFilterChange(id)}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     platformFilter === id
-                      ? 'bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-sm'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      ? "bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-sm"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                   }`}
                 >
                   {Icon && <Icon className="w-3.5 h-3.5" />}
                   <span>{label}</span>
-                  <span className="font-mono text-[10.5px] opacity-60 tabular-nums">{count}</span>
+                  <span className="font-mono text-[10.5px] opacity-60 tabular-nums">
+                    {count}
+                  </span>
                 </button>
               ))}
             </div>
@@ -201,15 +266,15 @@ export function OverviewGrid({
         {/* Category filter bar + live count + reset */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
-            {(['All', ...COMPONENT_CATEGORIES] as const).map((cat) => (
+            {(["All", ...COMPONENT_CATEGORIES] as const).map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => onCategoryChange(cat)}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   category === cat
-                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white'
+                    ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950"
+                    : "text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
                 {cat}
@@ -242,7 +307,8 @@ export function OverviewGrid({
               No matching components found
             </p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              No results match your current search, platform ({platformFilter}), and category ({category}) filters.
+              No results match your current search, platform ({platformFilter}),
+              and category ({category}) filters.
             </p>
           </div>
           <button
@@ -266,7 +332,10 @@ export function OverviewGrid({
               >
                 {/* Live miniature preview stage */}
                 <div className="relative preview-stage-grid h-[150px] px-5 flex items-center justify-center border-b border-slate-200 dark:border-[#232730] w-full">
-                  <div aria-hidden="true" className="w-full flex items-center justify-center pointer-events-none">
+                  <div
+                    aria-hidden="true"
+                    className="w-full flex items-center justify-center pointer-events-none"
+                  >
                     <ComponentPreview
                       componentId={comp.id}
                       props={getDefaultProps(comp)}
@@ -298,7 +367,9 @@ export function OverviewGrid({
                       </h2>
                     </button>
                     <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500 shrink-0 pt-0.5">
-                      {comp.platforms.map((p) => p[0].toUpperCase()).join(' / ')}
+                      {comp.platforms
+                        .map((p) => p[0].toUpperCase())
+                        .join(" / ")}
                     </span>
                   </div>
 
@@ -329,12 +400,16 @@ export function OverviewGrid({
                         aria-label={`Copy Rust snippet for ${comp.name}`}
                         className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap ${
                           copied
-                            ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10'
-                            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10'
+                            ? "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10"
+                            : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10"
                         }`}
                       >
-                        {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                        <span>{copied ? 'Copied' : 'Copy'}</span>
+                        {copied ? (
+                          <Check className="w-3 h-3" />
+                        ) : (
+                          <Copy className="w-3 h-3" />
+                        )}
+                        <span>{copied ? "Copied" : "Copy"}</span>
                       </button>
                       <button
                         type="button"
@@ -342,15 +417,23 @@ export function OverviewGrid({
                           e.stopPropagation();
                           onToggleExport(comp.id);
                         }}
-                        aria-label={queued ? `Remove ${comp.name} from export` : `Add ${comp.name} to export`}
+                        aria-label={
+                          queued
+                            ? `Remove ${comp.name} from export`
+                            : `Add ${comp.name} to export`
+                        }
                         className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap ${
                           queued
-                            ? 'text-[#C2410C] dark:text-[#FB923C] bg-[#D9480F]/10 dark:bg-[#FB923C]/15'
-                            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10'
+                            ? "text-[#C2410C] dark:text-[#FB923C] bg-[#D9480F]/10 dark:bg-[#FB923C]/15"
+                            : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10"
                         }`}
                       >
-                        {queued ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
-                        <span>{queued ? 'Queued' : 'Export'}</span>
+                        {queued ? (
+                          <Check className="w-3 h-3" />
+                        ) : (
+                          <Plus className="w-3 h-3" />
+                        )}
+                        <span>{queued ? "Queued" : "Export"}</span>
                       </button>
                     </div>
                   </div>

@@ -1,6 +1,21 @@
-import { type ChangeEvent, type DragEvent, type FormEvent, useRef, useState } from 'react';
-import { BookmarkPlus, Check, Copy, Download, FolderCog, RotateCcw, Trash2, Upload } from 'lucide-react';
-import { PlatformTarget } from '../types/rune';
+import {
+  type ChangeEvent,
+  type DragEvent,
+  type FormEvent,
+  useRef,
+  useState,
+} from "react";
+import {
+  BookmarkPlus,
+  Check,
+  Copy,
+  Download,
+  FolderCog,
+  RotateCcw,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import { PlatformTarget } from "../types/rune";
 import {
   CreatePresetInput,
   ExportPreset,
@@ -8,34 +23,38 @@ import {
   serializePresetJson,
   serializePresetLibraryJson,
   slugifyPresetName,
-} from '../utils/exportPresets';
+} from "../utils/exportPresets";
 
 interface ExportPresetsPanelProps {
-  currentConfig: Omit<CreatePresetInput, 'name'>;
+  currentConfig: Omit<CreatePresetInput, "name">;
   presets: ExportPreset[];
-  onSavePreset: (name: string) => { ok: true; preset: ExportPreset } | { ok: false; error: string };
+  onSavePreset: (
+    name: string,
+  ) => { ok: true; preset: ExportPreset } | { ok: false; error: string };
   onLoadPreset: (preset: ExportPreset) => void;
   onDeletePreset: (preset: ExportPreset) => void;
-  onImportFile: (file: File) => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
+  onImportFile: (
+    file: File,
+  ) => Promise<{ ok: true; message: string } | { ok: false; error: string }>;
   onOpenDrawer: () => void;
 }
 
-type FeedbackState = { type: 'error' | 'success'; message: string } | null;
+type FeedbackState = { type: "error" | "success"; message: string } | null;
 
 const TARGET_BADGE: Record<PlatformTarget, string> = {
-  desktop: 'D',
-  android: 'A',
-  web: 'W',
+  desktop: "D",
+  android: "A",
+  web: "W",
 };
 
 function formatTargetsCompact(targets: PlatformTarget[]): string {
-  return targets.map((t) => TARGET_BADGE[t]).join('/');
+  return targets.map((t) => TARGET_BADGE[t]).join("/");
 }
 
 function triggerJsonDownload(fileName: string, content: string): void {
-  const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+  const blob = new Blob([content], { type: "application/json;charset=utf-8" });
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
+  const a = document.createElement("a");
   a.href = url;
   a.download = fileName;
   a.click();
@@ -46,13 +65,13 @@ async function copyTextToClipboard(text: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(text);
   } catch {
-    const area = document.createElement('textarea');
+    const area = document.createElement("textarea");
     area.value = text;
-    area.style.position = 'fixed';
-    area.style.opacity = '0';
+    area.style.position = "fixed";
+    area.style.opacity = "0";
     document.body.appendChild(area);
     area.select();
-    document.execCommand('copy');
+    document.execCommand("copy");
     document.body.removeChild(area);
   }
 }
@@ -66,7 +85,7 @@ export function ExportPresetsPanel({
   onImportFile,
   onOpenDrawer,
 }: ExportPresetsPanelProps) {
-  const [presetName, setPresetName] = useState('');
+  const [presetName, setPresetName] = useState("");
   const [feedback, setFeedback] = useState<FeedbackState>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [loadedId, setLoadedId] = useState<string | null>(null);
@@ -74,9 +93,11 @@ export function ExportPresetsPanel({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const showSuccess = (message: string) => {
-    setFeedback({ type: 'success', message });
+    setFeedback({ type: "success", message });
     window.setTimeout(() => {
-      setFeedback((prev) => (prev?.type === 'success' && prev.message === message ? null : prev));
+      setFeedback((prev) =>
+        prev?.type === "success" && prev.message === message ? null : prev,
+      );
     }, 3200);
   };
 
@@ -84,10 +105,10 @@ export function ExportPresetsPanel({
     event.preventDefault();
     const result = onSavePreset(presetName);
     if (!result.ok) {
-      setFeedback({ type: 'error', message: result.error });
+      setFeedback({ type: "error", message: result.error });
       return;
     }
-    setPresetName('');
+    setPresetName("");
     showSuccess(`Saved preset "${result.preset.name}".`);
   };
 
@@ -115,8 +136,13 @@ export function ExportPresetsPanel({
 
   const handleExportAll = () => {
     if (presets.length === 0) return;
-    triggerJsonDownload('runekit-presets.json', serializePresetLibraryJson(presets));
-    showSuccess(`Exported ${presets.length} preset${presets.length === 1 ? '' : 's'} to runekit-presets.json.`);
+    triggerJsonDownload(
+      "runekit-presets.json",
+      serializePresetLibraryJson(presets),
+    );
+    showSuccess(
+      `Exported ${presets.length} preset${presets.length === 1 ? "" : "s"} to runekit-presets.json.`,
+    );
   };
 
   const handleDelete = (preset: ExportPreset) => {
@@ -127,7 +153,7 @@ export function ExportPresetsPanel({
   const handleIncomingFile = async (file: File) => {
     const result = await onImportFile(file);
     if (!result.ok) {
-      setFeedback({ type: 'error', message: result.error });
+      setFeedback({ type: "error", message: result.error });
       return;
     }
     showSuccess(result.message);
@@ -135,7 +161,7 @@ export function ExportPresetsPanel({
 
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    event.target.value = '';
+    event.target.value = "";
     if (!file) return;
     await handleIncomingFile(file);
   };
@@ -167,8 +193,8 @@ export function ExportPresetsPanel({
       onDrop={handleDrop}
       className={`rounded-xl border bg-white dark:bg-[#111318] overflow-hidden transition-colors ${
         isDragging
-          ? 'border-[#D9480F] dark:border-[#FB923C]'
-          : 'border-slate-200 dark:border-[#232730]'
+          ? "border-[#D9480F] dark:border-[#FB923C]"
+          : "border-slate-200 dark:border-[#232730]"
       }`}
     >
       {/* Header */}
@@ -186,7 +212,11 @@ export function ExportPresetsPanel({
             </span>
           </div>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            Save reusable bundles or import a <code className="font-mono text-slate-700 dark:text-slate-300">.json</code> preset file to instantly restore your workspace.
+            Save reusable bundles or import a{" "}
+            <code className="font-mono text-slate-700 dark:text-slate-300">
+              .json
+            </code>{" "}
+            preset file to instantly restore your workspace.
           </p>
         </div>
 
@@ -247,7 +277,7 @@ export function ExportPresetsPanel({
               value={presetName}
               onChange={(e) => {
                 setPresetName(e.target.value);
-                if (feedback?.type === 'error') setFeedback(null);
+                if (feedback?.type === "error") setFeedback(null);
               }}
               placeholder="e.g. Mobile Shell Bundle"
               maxLength={64}
@@ -265,15 +295,18 @@ export function ExportPresetsPanel({
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400">
           <span className="truncate">
-            Snapshot: {currentConfig.projectName || 'my-rune-app'} · {currentConfig.kit} · {formatTargetsCompact(currentConfig.targets)} · {currentConfig.componentIds.length} component{currentConfig.componentIds.length === 1 ? '' : 's'}
+            Snapshot: {currentConfig.projectName || "my-rune-app"} ·{" "}
+            {currentConfig.kit} · {formatTargetsCompact(currentConfig.targets)}{" "}
+            · {currentConfig.componentIds.length} component
+            {currentConfig.componentIds.length === 1 ? "" : "s"}
           </span>
           {feedback && (
             <span
-              role={feedback.type === 'error' ? 'alert' : 'status'}
+              role={feedback.type === "error" ? "alert" : "status"}
               className={`font-sans text-xs font-medium ${
-                feedback.type === 'error'
-                  ? 'text-red-600 dark:text-red-400'
-                  : 'text-emerald-600 dark:text-emerald-400'
+                feedback.type === "error"
+                  ? "text-red-600 dark:text-red-400"
+                  : "text-emerald-600 dark:text-emerald-400"
               }`}
             >
               {feedback.message}
@@ -291,7 +324,12 @@ export function ExportPresetsPanel({
       {/* Presets List */}
       {presets.length === 0 ? (
         <div className="px-5 py-7 text-center text-xs text-slate-500 dark:text-slate-400">
-          No saved presets yet. Save your current export configuration, or drop / import a <code className="font-mono text-slate-700 dark:text-slate-300">.json</code> preset file to restore your workspace immediately.
+          No saved presets yet. Save your current export configuration, or drop
+          / import a{" "}
+          <code className="font-mono text-slate-700 dark:text-slate-300">
+            .json
+          </code>{" "}
+          preset file to restore your workspace immediately.
         </div>
       ) : (
         <ul className="divide-y divide-slate-200 dark:divide-[#232730]">
@@ -308,7 +346,11 @@ export function ExportPresetsPanel({
                     {preset.name}
                   </div>
                   <div className="mt-0.5 text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate tabular-nums">
-                    {preset.projectName} · {preset.kit} · {formatTargetsCompact(preset.targets)} · {preset.componentIds.length} component{preset.componentIds.length === 1 ? '' : 's'} · v{preset.version}
+                    {preset.projectName} · {preset.kit} ·{" "}
+                    {formatTargetsCompact(preset.targets)} ·{" "}
+                    {preset.componentIds.length} component
+                    {preset.componentIds.length === 1 ? "" : "s"} · v
+                    {preset.version}
                   </div>
                   {preset.tags && preset.tags.length > 0 && (
                     <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
@@ -319,7 +361,9 @@ export function ExportPresetsPanel({
                             key={tag.label}
                             className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10.5px] font-medium leading-none ${style.badgeClass}`}
                           >
-                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${style.dotClass}`} />
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${style.dotClass}`}
+                            />
                             <span>{tag.label}</span>
                           </span>
                         );
@@ -334,12 +378,16 @@ export function ExportPresetsPanel({
                     onClick={() => handleLoad(preset)}
                     className={`inline-flex items-center gap-1 h-8 px-2.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       isLoaded
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 hover:opacity-90'
+                        ? "bg-emerald-600 text-white"
+                        : "bg-slate-900 text-white dark:bg-white dark:text-slate-950 hover:opacity-90"
                     }`}
                   >
-                    {isLoaded ? <Check className="w-3 h-3" /> : <RotateCcw className="w-3 h-3" />}
-                    <span>{isLoaded ? 'Loaded' : 'Load'}</span>
+                    {isLoaded ? (
+                      <Check className="w-3 h-3" />
+                    ) : (
+                      <RotateCcw className="w-3 h-3" />
+                    )}
+                    <span>{isLoaded ? "Loaded" : "Load"}</span>
                   </button>
                   <button
                     type="button"
@@ -351,7 +399,7 @@ export function ExportPresetsPanel({
                     ) : (
                       <Copy className="w-3 h-3" />
                     )}
-                    <span>{isCopied ? 'Copied' : 'Copy JSON'}</span>
+                    <span>{isCopied ? "Copied" : "Copy JSON"}</span>
                   </button>
                   <button
                     type="button"

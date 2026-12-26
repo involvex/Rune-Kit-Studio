@@ -1,14 +1,30 @@
-import { useEffect, useState } from 'react';
-import { ArrowLeft, Check, Code2, Columns3, ExternalLink, Monitor, Plus, RotateCcw, Smartphone, Globe } from 'lucide-react';
-import { getDefaultProps } from '../data/components';
-import { ComponentDoc, KitPreset, PlatformTarget, ThemeMode } from '../types/rune';
+import { useEffect, useState } from "react";
+import {
+  ArrowLeft,
+  Check,
+  Code2,
+  Columns3,
+  ExternalLink,
+  Monitor,
+  Plus,
+  RotateCcw,
+  Smartphone,
+  Globe,
+} from "lucide-react";
+import { getDefaultProps } from "../data/components";
+import {
+  ComponentDoc,
+  KitPreset,
+  PlatformTarget,
+  ThemeMode,
+} from "../types/rune";
 import {
   generateCargoToml,
   generateComponentSnippet,
   generateHeadlessCommand,
-} from '../utils/rustGenerator';
-import { CodeBlock } from './CodeBlock';
-import { ComponentPreview } from './ComponentPreview';
+} from "../utils/rustGenerator";
+import { CodeBlock } from "./CodeBlock";
+import { ComponentPreview } from "./ComponentPreview";
 
 interface ComponentDetailProps {
   component: ComponentDoc;
@@ -21,11 +37,14 @@ interface ComponentDetailProps {
   onPlatformChange: (platform: PlatformTarget) => void;
   onToggleExport: (id: string) => void;
   onOpenPlayground: (componentId: string, code: string) => void;
-  onCompareThemes: (componentId: string, props: Record<string, string | boolean | number>) => void;
+  onCompareThemes: (
+    componentId: string,
+    props: Record<string, string | boolean | number>,
+  ) => void;
   onBackToAll: () => void;
 }
 
-type CodeTab = 'rust' | 'cargo' | 'source' | 'api' | 'cli';
+type CodeTab = "rust" | "cargo" | "source" | "api" | "cli";
 
 export function ComponentDetail({
   component,
@@ -41,18 +60,22 @@ export function ComponentDetail({
   onCompareThemes,
   onBackToAll,
 }: ComponentDetailProps) {
-  const [propValues, setPropValues] = useState<Record<string, string | boolean | number>>(() =>
-    getDefaultProps(component)
+  const [propValues, setPropValues] = useState<
+    Record<string, string | boolean | number>
+  >(() => getDefaultProps(component));
+  const [activeStoryId, setActiveStoryId] = useState<string>(
+    component.stories[0]?.id || "default",
   );
-  const [activeStoryId, setActiveStoryId] = useState<string>(component.stories[0]?.id || 'default');
-  const [codeTab, setCodeTab] = useState<CodeTab>('rust');
+  const [codeTab, setCodeTab] = useState<CodeTab>("rust");
 
   useEffect(() => {
     setPropValues(getDefaultProps(component));
-    setActiveStoryId(component.stories[0]?.id || 'default');
+    setActiveStoryId(component.stories[0]?.id || "default");
   }, [component.id]);
 
-  const activeStory = component.stories.find((s) => s.id === activeStoryId) || component.stories[0];
+  const activeStory =
+    component.stories.find((s) => s.id === activeStoryId) ||
+    component.stories[0];
 
   const handleStorySelect = (storyId: string) => {
     setActiveStoryId(storyId);
@@ -64,7 +87,7 @@ export function ComponentDetail({
 
   const handleResetProps = () => {
     setPropValues(getDefaultProps(component));
-    setActiveStoryId(component.stories[0]?.id || 'default');
+    setActiveStoryId(component.stories[0]?.id || "default");
   };
 
   const rustSnippet = generateComponentSnippet(
@@ -73,10 +96,21 @@ export function ComponentDetail({
     platform,
     kit,
     theme,
-    accentHex
+    accentHex,
   );
-  const cargoToml = generateCargoToml('my-rune-app', '0.1.0', [platform], [component.id], kit);
-  const cliCmd = generateHeadlessCommand(component, theme, kit, activeStory?.sceneSuffix);
+  const cargoToml = generateCargoToml(
+    "my-rune-app",
+    "0.1.0",
+    [platform],
+    [component.id],
+    kit,
+  );
+  const cliCmd = generateHeadlessCommand(
+    component,
+    theme,
+    kit,
+    activeStory?.sceneSuffix,
+  );
 
   const githubUrl = `https://github.com/anomalyco/rune/blob/dev/${component.sourceFile}`;
 
@@ -97,7 +131,9 @@ export function ComponentDetail({
             <span aria-hidden="true">/</span>
             <span>{component.category}</span>
             <span aria-hidden="true">/</span>
-            <span className="font-mono text-slate-700 dark:text-slate-200">{component.name}</span>
+            <span className="font-mono text-slate-700 dark:text-slate-200">
+              {component.name}
+            </span>
           </div>
 
           <h1 className="font-display text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
@@ -146,12 +182,16 @@ export function ComponentDetail({
             onClick={() => onToggleExport(component.id)}
             className={`inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
               isQueued
-                ? 'bg-[#D9480F]/12 text-[#C2410C] dark:bg-[#FB923C]/15 dark:text-[#FDBA74] border border-[#D9480F]/30'
-                : 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 hover:opacity-90'
+                ? "bg-[#D9480F]/12 text-[#C2410C] dark:bg-[#FB923C]/15 dark:text-[#FDBA74] border border-[#D9480F]/30"
+                : "bg-slate-900 text-white dark:bg-white dark:text-slate-950 hover:opacity-90"
             }`}
           >
-            {isQueued ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-            <span>{isQueued ? 'In Export Bundle' : 'Add to Export'}</span>
+            {isQueued ? (
+              <Check className="w-3.5 h-3.5" />
+            ) : (
+              <Plus className="w-3.5 h-3.5" />
+            )}
+            <span>{isQueued ? "In Export Bundle" : "Add to Export"}</span>
           </button>
         </div>
       </div>
@@ -167,8 +207,8 @@ export function ComponentDetail({
               onClick={() => handleStorySelect(story.id)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 activeStoryId === story.id
-                  ? 'bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? "bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-sm"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
               {story.label}
@@ -183,19 +223,21 @@ export function ComponentDetail({
             aria-label="Target platform"
             className="inline-flex items-center p-1 rounded-lg bg-slate-200/70 dark:bg-[#171A21]"
           >
-            {([
-              { id: 'desktop', label: 'Desktop', Icon: Monitor },
-              { id: 'android', label: 'Android', Icon: Smartphone },
-              { id: 'web', label: 'Web', Icon: Globe },
-            ] as const).map(({ id, label, Icon }) => (
+            {(
+              [
+                { id: "desktop", label: "Desktop", Icon: Monitor },
+                { id: "android", label: "Android", Icon: Smartphone },
+                { id: "web", label: "Web", Icon: Globe },
+              ] as const
+            ).map(({ id, label, Icon }) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => onPlatformChange(id)}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   platform === id
-                    ? 'bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? "bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-sm"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -210,20 +252,22 @@ export function ComponentDetail({
             aria-label="Kit preset"
             className="inline-flex items-center p-1 rounded-lg bg-slate-200/70 dark:bg-[#171A21]"
           >
-            {(['neutral', 'opencode', 'palette'] as KitPreset[]).map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                onClick={() => onKitChange(preset)}
-                className={`px-2.5 py-1.5 text-xs font-medium rounded-md capitalize transition-colors whitespace-nowrap shrink-0 ${
-                  kit === preset
-                    ? 'bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                {preset}
-              </button>
-            ))}
+            {(["neutral", "opencode", "palette"] as KitPreset[]).map(
+              (preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => onKitChange(preset)}
+                  className={`px-2.5 py-1.5 text-xs font-medium rounded-md capitalize transition-colors whitespace-nowrap shrink-0 ${
+                    kit === preset
+                      ? "bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-sm"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                  }`}
+                >
+                  {preset}
+                </button>
+              ),
+            )}
           </div>
 
           <button
@@ -274,28 +318,35 @@ export function ComponentDetail({
           <div className="space-y-4 flex-1">
             {component.propControls.map((ctrl) => {
               const val = propValues[ctrl.key];
-              if (ctrl.type === 'boolean') {
+              if (ctrl.type === "boolean") {
                 return (
                   <label
                     key={ctrl.key}
                     className="flex items-center justify-between gap-3 cursor-pointer"
                   >
-                    <span className="text-[13px] text-slate-700 dark:text-slate-300">{ctrl.label}</span>
+                    <span className="text-[13px] text-slate-700 dark:text-slate-300">
+                      {ctrl.label}
+                    </span>
                     <button
                       type="button"
                       role="switch"
                       aria-checked={Boolean(val)}
                       aria-label={ctrl.label}
                       onClick={() =>
-                        setPropValues((prev) => ({ ...prev, [ctrl.key]: !prev[ctrl.key] }))
+                        setPropValues((prev) => ({
+                          ...prev,
+                          [ctrl.key]: !prev[ctrl.key],
+                        }))
                       }
                       className={`relative w-9 h-5 rounded-full transition-colors shrink-0 ${
-                        val ? 'bg-[#D9480F] dark:bg-[#EA580C]' : 'bg-slate-300 dark:bg-[#272B35]'
+                        val
+                          ? "bg-[#D9480F] dark:bg-[#EA580C]"
+                          : "bg-slate-300 dark:bg-[#272B35]"
                       }`}
                     >
                       <span
                         className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-transform ${
-                          val ? 'translate-x-4' : 'translate-x-0'
+                          val ? "translate-x-4" : "translate-x-0"
                         }`}
                       />
                     </button>
@@ -303,7 +354,7 @@ export function ComponentDetail({
                 );
               }
 
-              if (ctrl.type === 'select' && ctrl.options) {
+              if (ctrl.type === "select" && ctrl.options) {
                 return (
                   <div key={ctrl.key} className="space-y-1.5">
                     <label
@@ -316,7 +367,10 @@ export function ComponentDetail({
                       id={`prop-${ctrl.key}`}
                       value={String(val ?? ctrl.defaultValue)}
                       onChange={(e) =>
-                        setPropValues((prev) => ({ ...prev, [ctrl.key]: e.target.value }))
+                        setPropValues((prev) => ({
+                          ...prev,
+                          [ctrl.key]: e.target.value,
+                        }))
                       }
                       className="w-full h-9 px-3 text-[13px] rounded-lg border border-slate-200 dark:border-[#2B303C] bg-slate-50 dark:bg-[#171A21] text-slate-900 dark:text-slate-100 outline-none focus:border-[#D9480F]"
                     >
@@ -330,11 +384,14 @@ export function ComponentDetail({
                 );
               }
 
-              if (ctrl.type === 'number') {
+              if (ctrl.type === "number") {
                 return (
                   <div key={ctrl.key} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
-                      <label htmlFor={`prop-${ctrl.key}`} className="font-medium text-slate-600 dark:text-slate-400">
+                      <label
+                        htmlFor={`prop-${ctrl.key}`}
+                        className="font-medium text-slate-600 dark:text-slate-400"
+                      >
                         {ctrl.label}
                       </label>
                       <span className="font-mono text-slate-900 dark:text-slate-100 tabular-nums">
@@ -349,7 +406,10 @@ export function ComponentDetail({
                       step={ctrl.step ?? 1}
                       value={Number(val ?? ctrl.defaultValue)}
                       onChange={(e) =>
-                        setPropValues((prev) => ({ ...prev, [ctrl.key]: Number(e.target.value) }))
+                        setPropValues((prev) => ({
+                          ...prev,
+                          [ctrl.key]: Number(e.target.value),
+                        }))
                       }
                       className="w-full accent-[#D9480F]"
                     />
@@ -368,9 +428,12 @@ export function ComponentDetail({
                   <input
                     id={`prop-${ctrl.key}`}
                     type="text"
-                    value={String(val ?? '')}
+                    value={String(val ?? "")}
                     onChange={(e) =>
-                      setPropValues((prev) => ({ ...prev, [ctrl.key]: e.target.value }))
+                      setPropValues((prev) => ({
+                        ...prev,
+                        [ctrl.key]: e.target.value,
+                      }))
                     }
                     className="w-full h-9 px-3 text-[13px] rounded-lg border border-slate-200 dark:border-[#2B303C] bg-slate-50 dark:bg-[#171A21] text-slate-900 dark:text-slate-100 outline-none focus:border-[#D9480F]"
                   />
@@ -380,7 +443,9 @@ export function ComponentDetail({
           </div>
 
           <div className="mt-5 pt-4 border-t border-slate-100 dark:border-[#1E222B] text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-            <span className="font-semibold text-slate-700 dark:text-slate-200">Accessibility: </span>
+            <span className="font-semibold text-slate-700 dark:text-slate-200">
+              Accessibility:{" "}
+            </span>
             {component.a11yNotes}
           </div>
         </aside>
@@ -393,13 +458,15 @@ export function ComponentDetail({
           aria-label="Component code and documentation"
           className="flex items-center gap-6 border-b border-slate-200 dark:border-[#232730] overflow-x-auto"
         >
-          {([
-            { id: 'rust', label: 'Generated Rust' },
-            { id: 'cargo', label: 'Cargo.toml' },
-            { id: 'source', label: 'Source Excerpt' },
-            { id: 'api', label: 'API Reference' },
-            { id: 'cli', label: 'Headless CLI' },
-          ] as { id: CodeTab; label: string }[]).map((tab) => (
+          {(
+            [
+              { id: "rust", label: "Generated Rust" },
+              { id: "cargo", label: "Cargo.toml" },
+              { id: "source", label: "Source Excerpt" },
+              { id: "api", label: "API Reference" },
+              { id: "cli", label: "Headless CLI" },
+            ] as { id: CodeTab; label: string }[]
+          ).map((tab) => (
             <button
               key={tab.id}
               type="button"
@@ -408,8 +475,8 @@ export function ComponentDetail({
               onClick={() => setCodeTab(tab.id)}
               className={`pb-3 text-[13px] font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                 codeTab === tab.id
-                  ? 'border-[#D9480F] dark:border-[#FB923C] text-slate-900 dark:text-white'
-                  : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? "border-[#D9480F] dark:border-[#FB923C] text-slate-900 dark:text-white"
+                  : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
               {tab.label}
@@ -417,16 +484,16 @@ export function ComponentDetail({
           ))}
         </div>
 
-        {codeTab === 'rust' && (
+        {codeTab === "rust" && (
           <CodeBlock
             code={rustSnippet}
             language="rust"
-            title={`src/components/${component.id.replace(/-/g, '_')}.rs (${platform})`}
-            fileName={`${component.id.replace(/-/g, '_')}.rs`}
+            title={`src/components/${component.id.replace(/-/g, "_")}.rs (${platform})`}
+            fileName={`${component.id.replace(/-/g, "_")}.rs`}
           />
         )}
 
-        {codeTab === 'cargo' && (
+        {codeTab === "cargo" && (
           <CodeBlock
             code={cargoToml}
             language="toml"
@@ -435,7 +502,7 @@ export function ComponentDetail({
           />
         )}
 
-        {codeTab === 'source' && (
+        {codeTab === "source" && (
           <CodeBlock
             code={component.sourceExcerpt}
             language="rust"
@@ -444,7 +511,7 @@ export function ComponentDetail({
           />
         )}
 
-        {codeTab === 'cli' && (
+        {codeTab === "cli" && (
           <div className="space-y-3">
             <CodeBlock
               code={cliCmd}
@@ -453,12 +520,16 @@ export function ComponentDetail({
               showLineNumbers={false}
             />
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Runs deterministic offscreen GPU rendering inside the <code className="font-mono text-slate-700 dark:text-slate-300">anomalyco/rune</code> workspace without opening a desktop window.
+              Runs deterministic offscreen GPU rendering inside the{" "}
+              <code className="font-mono text-slate-700 dark:text-slate-300">
+                anomalyco/rune
+              </code>{" "}
+              workspace without opening a desktop window.
             </p>
           </div>
         )}
 
-        {codeTab === 'api' && (
+        {codeTab === "api" && (
           <div className="rounded-lg border border-slate-200 dark:border-[#232730] bg-white dark:bg-[#0F1115] overflow-x-auto">
             <table className="w-full text-left border-collapse text-[13px]">
               <thead>
@@ -471,7 +542,10 @@ export function ComponentDetail({
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-[#1E222B]">
                 {component.apiRows.map((row) => (
-                  <tr key={row.method} className="hover:bg-slate-50/70 dark:hover:bg-white/[0.02]">
+                  <tr
+                    key={row.method}
+                    className="hover:bg-slate-50/70 dark:hover:bg-white/[0.02]"
+                  >
                     <td className="py-2.5 px-4 font-mono text-xs text-[#C2410C] dark:text-[#FB923C] whitespace-nowrap">
                       {row.method}
                     </td>

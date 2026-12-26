@@ -1,16 +1,23 @@
-import { ProjectTemplate } from '../types/rune';
+import { ProjectTemplate } from "../types/rune";
 
 export const PROJECT_TEMPLATES: ProjectTemplate[] = [
   {
-    id: 'app-shell',
-    name: 'Desktop App Shell',
+    id: "app-shell",
+    name: "Desktop App Shell",
     description:
-      'Split-pane IDE layout combining rune_kit::shell::SplitView, TreeView file explorer, Tabs, and status Toolbar.',
-    primaryPlatform: 'desktop',
-    supportedPlatforms: ['desktop', 'web'],
-    kitPreset: 'opencode',
-    componentIds: ['split-view', 'tree-view', 'tabs', 'button', 'keybind', 'badge'],
-    codeFile: 'src/app_shell.rs',
+      "Split-pane IDE layout combining rune_kit::shell::SplitView, TreeView file explorer, Tabs, and status Toolbar.",
+    primaryPlatform: "desktop",
+    supportedPlatforms: ["desktop", "web"],
+    kitPreset: "opencode",
+    componentIds: [
+      "split-view",
+      "tree-view",
+      "tabs",
+      "button",
+      "keybind",
+      "badge",
+    ],
+    codeFile: "src/app_shell.rs",
     rustCode: `use rune::prelude::*;
 use rune_kit::shell::SplitView;
 use rune_kit::{Badge, Button, ButtonVariant, Keybind, Kit, Tabs, TabsVariant, Tone, TreeView};
@@ -39,15 +46,24 @@ pub fn view(s: &AppState, k: &Kit) -> El<AppState> {
 }`,
   },
   {
-    id: 'settings-panel',
-    name: 'Settings & Preferences',
+    id: "settings-panel",
+    name: "Settings & Preferences",
     description:
-      'Clean single-column preferences form using Card, Field, TextInput, Select, Switch, Callout, and Save action.',
-    primaryPlatform: 'desktop',
-    supportedPlatforms: ['desktop', 'android', 'web'],
-    kitPreset: 'neutral',
-    componentIds: ['card', 'field', 'text-input', 'select', 'switch', 'callout', 'button', 'divider'],
-    codeFile: 'src/settings.rs',
+      "Clean single-column preferences form using Card, Field, TextInput, Select, Switch, Callout, and Save action.",
+    primaryPlatform: "desktop",
+    supportedPlatforms: ["desktop", "android", "web"],
+    kitPreset: "neutral",
+    componentIds: [
+      "card",
+      "field",
+      "text-input",
+      "select",
+      "switch",
+      "callout",
+      "button",
+      "divider",
+    ],
+    codeFile: "src/settings.rs",
     rustCode: `use rune::prelude::*;
 use rune_kit::{Button, ButtonVariant, Callout, CalloutTone, Card, Divider, Field, Kit, Select, Switch, TextInput};
 
@@ -70,15 +86,22 @@ pub fn settings_view(s: &AppState, k: &Kit) -> El<AppState> {
 }`,
   },
   {
-    id: 'data-workspace',
-    name: 'Data Workspace',
+    id: "data-workspace",
+    name: "Data Workspace",
     description:
-      'High-density inventory view pairing virtualized DataTable, Combobox quick filter, Progress indicator, and Dialog.',
-    primaryPlatform: 'web',
-    supportedPlatforms: ['desktop', 'web'],
-    kitPreset: 'palette',
-    componentIds: ['data-table', 'combobox', 'progress', 'badge', 'dialog', 'toast'],
-    codeFile: 'src/data_workspace.rs',
+      "High-density inventory view pairing virtualized DataTable, Combobox quick filter, Progress indicator, and Dialog.",
+    primaryPlatform: "web",
+    supportedPlatforms: ["desktop", "web"],
+    kitPreset: "palette",
+    componentIds: [
+      "data-table",
+      "combobox",
+      "progress",
+      "badge",
+      "dialog",
+      "toast",
+    ],
+    codeFile: "src/data_workspace.rs",
     rustCode: `use rune::prelude::*;
 use rune_kit::{Badge, Button, ButtonVariant, Combobox, DataTable, Dialog, Kit, Progress, ToastRegion, Tone};
 
@@ -96,15 +119,15 @@ pub fn data_view(s: &AppState, k: &Kit) -> El<AppState> {
 }`,
   },
   {
-    id: 'mobile-feed',
-    name: 'Android Touch Starter',
+    id: "mobile-feed",
+    name: "Android Touch Starter",
     description:
-      'Touch-first mobile layout sized for 44dp tap targets using Card, Badge, Tabs, TextArea composer, and bottom ToastRegion.',
-    primaryPlatform: 'android',
-    supportedPlatforms: ['android', 'desktop', 'web'],
-    kitPreset: 'opencode',
-    componentIds: ['card', 'badge', 'tabs', 'text-area', 'button', 'toast'],
-    codeFile: 'src/mobile_feed.rs',
+      "Touch-first mobile layout sized for 44dp tap targets using Card, Badge, Tabs, TextArea composer, and bottom ToastRegion.",
+    primaryPlatform: "android",
+    supportedPlatforms: ["android", "desktop", "web"],
+    kitPreset: "opencode",
+    componentIds: ["card", "badge", "tabs", "text-area", "button", "toast"],
+    codeFile: "src/mobile_feed.rs",
     rustCode: `use rune::prelude::*;
 use rune_kit::{Badge, Button, ButtonSize, ButtonVariant, Card, Kit, Tabs, TextArea, Tone};
 

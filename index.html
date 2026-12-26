@@ -3,7 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>RuneKit Studio — Rune UI Component Gallery &amp; Rust Generator</title>
+    <title>
+      RuneKit Studio — Rune UI Component Gallery &amp; Rust Generator
+    </title>
     <meta
       name="description"
       content="Explore rune-kit components with live previews, interactive documentation, dark mode, one-click Rust snippets, and multi-platform project export for Desktop, Android, and Web."
@@ -24,15 +26,22 @@
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem('runekit-theme');
-          if (saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.classList.add('dark');
+          var saved = localStorage.getItem("runekit-theme");
+          if (
+            saved === "dark" ||
+            (!saved &&
+              window.matchMedia &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches)
+          ) {
+            document.documentElement.classList.add("dark");
           }
         } catch (e) {}
       })();
     </script>
   </head>
-  <body class="bg-[#F6F7F9] text-[#0F172A] dark:bg-[#0B0D10] dark:text-[#F1F5F9] antialiased">
+  <body
+    class="bg-[#F6F7F9] text-[#0F172A] dark:bg-[#0B0D10] dark:text-[#F1F5F9] antialiased"
+  >
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

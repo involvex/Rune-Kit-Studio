@@ -1,16 +1,17 @@
-export type PlatformTarget = 'desktop' | 'android' | 'web';
-export type KitPreset = 'neutral' | 'opencode' | 'palette';
-export type ThemeMode = 'light' | 'dark';
-export type NavSection = 'components' | 'playground' | 'testing' | 'templates' | 'tokens' | 'export';
+export type PlatformTarget = "desktop" | "android" | "web";
+export type KitPreset = "neutral" | "opencode" | "palette";
+export type ThemeMode = "light" | "dark";
+export type NavSection =
+  "components" | "playground" | "testing" | "templates" | "tokens" | "export";
 
 export type ComponentCategory =
-  | 'Actions & Display'
-  | 'Inputs & Forms'
-  | 'Feedback & Status'
-  | 'Overlays & Navigation'
-  | 'Layout & Shell';
+  | "Actions & Display"
+  | "Inputs & Forms"
+  | "Feedback & Status"
+  | "Overlays & Navigation"
+  | "Layout & Shell";
 
-export type PropControlType = 'select' | 'boolean' | 'text' | 'number';
+export type PropControlType = "select" | "boolean" | "text" | "number";
 
 export interface PropControl {
   key: string;
@@ -56,7 +57,10 @@ export interface ComponentDoc {
   apiRows: ApiRow[];
   stories: StoryVariant[];
   sourceExcerpt: string;
-  buildSnippet: (props: Record<string, string | boolean | number>, ctx: SnippetContext) => string;
+  buildSnippet: (
+    props: Record<string, string | boolean | number>,
+    ctx: SnippetContext,
+  ) => string;
 }
 
 export interface SnippetContext {
@@ -85,7 +89,7 @@ export interface KitTokenSet {
   radiusSm: number;
   radiusMd: number;
   radiusLg: number;
-  shadowStyle: 'flat' | 'soft' | 'crisp';
+  shadowStyle: "flat" | "soft" | "crisp";
   motionSpring: string;
 }
 
@@ -93,8 +97,8 @@ export interface CustomTokenState {
   kitBase: KitPreset;
   accentHex: string;
   radiusScale: number; // 0 to 1.5 multiplier
-  elevationDepth: 'flat' | 'subtle' | 'elevated';
-  motionProfile: 'snappy' | 'balanced' | 'relaxed';
+  elevationDepth: "flat" | "subtle" | "elevated";
+  motionProfile: "snappy" | "balanced" | "relaxed";
   fontScale: number; // 0.9 to 1.15
 }
 
@@ -112,7 +116,7 @@ export interface ProjectTemplate {
 
 export interface GeneratedFile {
   path: string;
-  language: 'rust' | 'toml' | 'html' | 'markdown' | 'bash';
+  language: "rust" | "toml" | "html" | "markdown" | "bash";
   content: string;
   description: string;
 }

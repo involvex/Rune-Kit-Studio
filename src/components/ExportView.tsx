@@ -1,8 +1,26 @@
-import { useEffect, useMemo, useState } from 'react';
-import JSZip from 'jszip';
-import { Check, Copy, Download, FileCode2, FolderCog, FolderOpen, Globe, Link2, Monitor, Smartphone, Trash2, X } from 'lucide-react';
-import { getComponentById, RUNE_COMPONENTS } from '../data/components';
-import { CustomTokenState, KitPreset, PlatformTarget, ThemeMode } from '../types/rune';
+import { useEffect, useMemo, useState } from "react";
+import JSZip from "jszip";
+import {
+  Check,
+  Copy,
+  Download,
+  FileCode2,
+  FolderCog,
+  FolderOpen,
+  Globe,
+  Link2,
+  Monitor,
+  Smartphone,
+  Trash2,
+  X,
+} from "lucide-react";
+import { getComponentById, RUNE_COMPONENTS } from "../data/components";
+import {
+  CustomTokenState,
+  KitPreset,
+  PlatformTarget,
+  ThemeMode,
+} from "../types/rune";
 import {
   addTagToPreset,
   createExportPreset,
@@ -16,13 +34,17 @@ import {
   reorderExportPresets,
   savePresetsToStorage,
   updatePresetNotes,
-} from '../utils/exportPresets';
-import { generateExportBundle, sanitizeCrateName, summarizeArchive } from '../utils/rustGenerator';
-import { buildShareQueryString, buildShareUrl } from '../utils/shareUrl';
-import { CargoDependencyBuilder } from './CargoDependencyBuilder';
-import { CodeBlock } from './CodeBlock';
-import { ExportPresetsPanel } from './ExportPresetsPanel';
-import { PresetManagerDrawer } from './PresetManagerDrawer';
+} from "../utils/exportPresets";
+import {
+  generateExportBundle,
+  sanitizeCrateName,
+  summarizeArchive,
+} from "../utils/rustGenerator";
+import { buildShareQueryString, buildShareUrl } from "../utils/shareUrl";
+import { CargoDependencyBuilder } from "./CargoDependencyBuilder";
+import { CodeBlock } from "./CodeBlock";
+import { ExportPresetsPanel } from "./ExportPresetsPanel";
+import { PresetManagerDrawer } from "./PresetManagerDrawer";
 
 interface ExportViewProps {
   componentIds: string[];
@@ -55,21 +77,30 @@ export function ExportView({
   onReplaceQueue,
   onKitChange,
 }: ExportViewProps) {
-  const [projectName, setProjectName] = useState(initialProjectName || 'my-rune-app');
-  const [version, setVersion] = useState(initialVersion || '0.1.0');
-  const [targets, setTargets] = useState<PlatformTarget[]>(
-    initialTargets.length > 0 ? initialTargets : ['desktop', 'android', 'web']
+  const [projectName, setProjectName] = useState(
+    initialProjectName || "my-rune-app",
   );
-  const [includeGalleryExample, setIncludeGalleryExample] = useState(initialIncludeGallery ?? true);
-  const [activeFilePath, setActiveFilePath] = useState<string>('Cargo.toml');
+  const [version, setVersion] = useState(initialVersion || "0.1.0");
+  const [targets, setTargets] = useState<PlatformTarget[]>(
+    initialTargets.length > 0 ? initialTargets : ["desktop", "android", "web"],
+  );
+  const [includeGalleryExample, setIncludeGalleryExample] = useState(
+    initialIncludeGallery ?? true,
+  );
+  const [activeFilePath, setActiveFilePath] = useState<string>("Cargo.toml");
   const [downloading, setDownloading] = useState(false);
   const [exportDone, setExportDone] = useState(false);
   const [copiedTree, setCopiedTree] = useState(false);
   const [copiedShareUrl, setCopiedShareUrl] = useState(false);
   const [syncedShareUrl, setSyncedShareUrl] = useState(false);
-  const [presets, setPresets] = useState<ExportPreset[]>(() => loadPresetsFromStorage());
+  const [presets, setPresets] = useState<ExportPreset[]>(() =>
+    loadPresetsFromStorage(),
+  );
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [lastDeleted, setLastDeleted] = useState<{ preset: ExportPreset; index: number } | null>(null);
+  const [lastDeleted, setLastDeleted] = useState<{
+    preset: ExportPreset;
+    index: number;
+  } | null>(null);
   const [restoreNotice, setRestoreNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -87,12 +118,18 @@ export function ExportView({
       componentIds,
       includeGalleryExample,
     }),
-    [projectName, version, kit, targets, componentIds, includeGalleryExample]
+    [projectName, version, kit, targets, componentIds, includeGalleryExample],
   );
 
-  const shareQueryString = useMemo(() => buildShareQueryString(shareConfig), [shareConfig]);
+  const shareQueryString = useMemo(
+    () => buildShareQueryString(shareConfig),
+    [shareConfig],
+  );
   const shareUrl = useMemo(() => {
-    const base = typeof window !== 'undefined' ? window.location.href : 'http://localhost:3000/';
+    const base =
+      typeof window !== "undefined"
+        ? window.location.href
+        : "http://localhost:3000/";
     return buildShareUrl(base, shareConfig);
   }, [shareConfig]);
 
@@ -108,7 +145,16 @@ export function ExportView({
         includeGalleryExample,
         customTokens: tokens,
       }),
-    [projectName, version, kit, theme, targets, componentIds, includeGalleryExample, tokens]
+    [
+      projectName,
+      version,
+      kit,
+      theme,
+      targets,
+      componentIds,
+      includeGalleryExample,
+      tokens,
+    ],
   );
 
   const archiveSummary = useMemo(() => summarizeArchive(files), [files]);
@@ -139,11 +185,13 @@ export function ExportView({
     onKitChange(preset.kit);
     onReplaceQueue(preset.componentIds);
     showRestoreNotice(
-      `Restored "${preset.name}" (${preset.componentIds.length} component${preset.componentIds.length === 1 ? '' : 's'}, ${preset.kit}).`
+      `Restored "${preset.name}" (${preset.componentIds.length} component${preset.componentIds.length === 1 ? "" : "s"}, ${preset.kit}).`,
     );
   };
 
-  const handleSavePreset = (name: string): { ok: true; preset: ExportPreset } | { ok: false; error: string } => {
+  const handleSavePreset = (
+    name: string,
+  ): { ok: true; preset: ExportPreset } | { ok: false; error: string } => {
     const result = createExportPreset({
       name,
       projectName,
@@ -160,7 +208,7 @@ export function ExportView({
 
   const handleRenamePreset = (
     id: string,
-    nextName: string
+    nextName: string,
   ): { ok: true } | { ok: false; error: string } => {
     const result = renameExportPreset(presets, id, nextName);
     if (!result.ok) return result;
@@ -170,7 +218,7 @@ export function ExportView({
 
   const handleUpdatePresetNotes = (
     id: string,
-    notes: string
+    notes: string,
   ): { ok: true } | { ok: false; error: string } => {
     const result = updatePresetNotes(presets, id, notes);
     if (!result.ok) return result;
@@ -181,7 +229,7 @@ export function ExportView({
   const handleAddPresetTag = (
     id: string,
     label: string,
-    color: PresetTagColor
+    color: PresetTagColor,
   ): { ok: true } | { ok: false; error: string } => {
     const result = addTagToPreset(presets, id, label, color);
     if (!result.ok) return result;
@@ -209,9 +257,11 @@ export function ExportView({
   const handleReorderPreset = (
     sourceId: string,
     targetId: string,
-    position: 'before' | 'after'
+    position: "before" | "after",
   ) => {
-    setPresets((prev) => reorderExportPresets(prev, sourceId, targetId, position));
+    setPresets((prev) =>
+      reorderExportPresets(prev, sourceId, targetId, position),
+    );
   };
 
   const handleUndoDelete = () => {
@@ -219,20 +269,24 @@ export function ExportView({
     setPresets((prev) => {
       if (prev.some((p) => p.id === lastDeleted.preset.id)) return prev;
       const next = [...prev];
-      next.splice(Math.min(lastDeleted.index, next.length), 0, lastDeleted.preset);
+      next.splice(
+        Math.min(lastDeleted.index, next.length),
+        0,
+        lastDeleted.preset,
+      );
       return next;
     });
     setLastDeleted(null);
   };
 
   const handleImportFile = async (
-    file: File
+    file: File,
   ): Promise<{ ok: true; message: string } | { ok: false; error: string }> => {
     let text: string;
     try {
       text = await file.text();
     } catch {
-      return { ok: false, error: 'Could not read the selected JSON file.' };
+      return { ok: false, error: "Could not read the selected JSON file." };
     }
 
     const parsed = parsePresetJson(text);
@@ -245,7 +299,7 @@ export function ExportView({
     const count = parsed.value.length;
     const message =
       count === 1
-        ? `Imported and restored "${primary.name}" (${primary.componentIds.length} component${primary.componentIds.length === 1 ? '' : 's'}).`
+        ? `Imported and restored "${primary.name}" (${primary.componentIds.length} component${primary.componentIds.length === 1 ? "" : "s"}).`
         : `Imported ${count} presets and restored "${primary.name}".`;
     showRestoreNotice(message);
     return { ok: true, message };
@@ -260,12 +314,12 @@ export function ExportView({
         root.file(file.path, file.content);
       }
       const blob = await zip.generateAsync({
-        type: 'blob',
-        compression: 'DEFLATE',
+        type: "blob",
+        compression: "DEFLATE",
         compressionOptions: { level: 6 },
       });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
+      const a = document.createElement("a");
       a.href = url;
       a.download = `${safeName}.zip`;
       a.click();
@@ -278,17 +332,19 @@ export function ExportView({
   };
 
   const handleCopyTree = async () => {
-    const tree = [`${safeName}/`, ...files.map((f) => `  ${f.path}`)].join('\n');
+    const tree = [`${safeName}/`, ...files.map((f) => `  ${f.path}`)].join(
+      "\n",
+    );
     try {
       await navigator.clipboard.writeText(tree);
     } catch {
-      const area = document.createElement('textarea');
+      const area = document.createElement("textarea");
       area.value = tree;
-      area.style.position = 'fixed';
-      area.style.opacity = '0';
+      area.style.position = "fixed";
+      area.style.opacity = "0";
       document.body.appendChild(area);
       area.select();
-      document.execCommand('copy');
+      document.execCommand("copy");
       document.body.removeChild(area);
     }
     setCopiedTree(true);
@@ -299,13 +355,13 @@ export function ExportView({
     try {
       await navigator.clipboard.writeText(shareUrl);
     } catch {
-      const area = document.createElement('textarea');
+      const area = document.createElement("textarea");
       area.value = shareUrl;
-      area.style.position = 'fixed';
-      area.style.opacity = '0';
+      area.style.position = "fixed";
+      area.style.opacity = "0";
       document.body.appendChild(area);
       area.select();
-      document.execCommand('copy');
+      document.execCommand("copy");
       document.body.removeChild(area);
     }
     setCopiedShareUrl(true);
@@ -314,9 +370,11 @@ export function ExportView({
 
   const handleSyncAddressBar = () => {
     try {
-      window.history.replaceState(null, '', shareQueryString);
+      window.history.replaceState(null, "", shareQueryString);
       setSyncedShareUrl(true);
-      showRestoreNotice('Updated address bar with current shareable export URL.');
+      showRestoreNotice(
+        "Updated address bar with current shareable export URL.",
+      );
       window.setTimeout(() => setSyncedShareUrl(false), 1800);
     } catch {
       // ignore history errors in restricted sandboxes
@@ -335,7 +393,15 @@ export function ExportView({
             Export Rust Project
           </h1>
           <p className="mt-2 text-[15px] text-slate-600 dark:text-slate-400 max-w-2xl">
-            Generate a complete crate with <code className="font-mono text-slate-800 dark:text-slate-200">Cargo.toml</code>, <code className="font-mono text-slate-800 dark:text-slate-200">theme.rs</code>, component modules, and platform entry points ready to compile.
+            Generate a complete crate with{" "}
+            <code className="font-mono text-slate-800 dark:text-slate-200">
+              Cargo.toml
+            </code>
+            ,{" "}
+            <code className="font-mono text-slate-800 dark:text-slate-200">
+              theme.rs
+            </code>
+            , component modules, and platform entry points ready to compile.
           </p>
         </div>
 
@@ -360,10 +426,14 @@ export function ExportView({
               disabled={downloading}
               className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold rounded-lg bg-[#D9480F] hover:bg-[#C2410C] text-white transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
             >
-              {exportDone ? <Check className="w-4 h-4" /> : <Download className="w-4 h-4" />}
+              {exportDone ? (
+                <Check className="w-4 h-4" />
+              ) : (
+                <Download className="w-4 h-4" />
+              )}
               <span>
                 {downloading
-                  ? 'Packaging archive...'
+                  ? "Packaging archive..."
                   : exportDone
                     ? `Packaged ${archiveSummary.fileCount} files`
                     : `Download ${safeName}.zip`}
@@ -389,7 +459,10 @@ export function ExportView({
             Crate Details
           </h2>
           <div className="space-y-1.5">
-            <label htmlFor="export-name" className="block text-xs font-medium text-slate-600 dark:text-slate-400">
+            <label
+              htmlFor="export-name"
+              className="block text-xs font-medium text-slate-600 dark:text-slate-400"
+            >
               Project Name
             </label>
             <input
@@ -406,7 +479,10 @@ export function ExportView({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label htmlFor="export-version" className="block text-xs font-medium text-slate-600 dark:text-slate-400">
+              <label
+                htmlFor="export-version"
+                className="block text-xs font-medium text-slate-600 dark:text-slate-400"
+              >
                 Version
               </label>
               <input
@@ -418,7 +494,10 @@ export function ExportView({
               />
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="export-kit" className="block text-xs font-medium text-slate-600 dark:text-slate-400">
+              <label
+                htmlFor="export-kit"
+                className="block text-xs font-medium text-slate-600 dark:text-slate-400"
+              >
                 Kit Preset
               </label>
               <select
@@ -440,11 +519,28 @@ export function ExportView({
             Target Platforms
           </h2>
           <div className="space-y-2.5">
-            {([
-              { id: 'desktop', label: 'Desktop (macOS / Win / Linux)', sub: 'src/main.rs · rune::run', Icon: Monitor },
-              { id: 'android', label: 'Android (NDK / Vulkan)', sub: 'android_main · cdylib', Icon: Smartphone },
-              { id: 'web', label: 'Web (Wasm / WebGPU)', sub: 'wasm_bindgen · index.html', Icon: Globe },
-            ] as const).map(({ id, label, sub, Icon }) => {
+            {(
+              [
+                {
+                  id: "desktop",
+                  label: "Desktop (macOS / Win / Linux)",
+                  sub: "src/main.rs · rune::run",
+                  Icon: Monitor,
+                },
+                {
+                  id: "android",
+                  label: "Android (NDK / Vulkan)",
+                  sub: "android_main · cdylib",
+                  Icon: Smartphone,
+                },
+                {
+                  id: "web",
+                  label: "Web (Wasm / WebGPU)",
+                  sub: "wasm_bindgen · index.html",
+                  Icon: Globe,
+                },
+              ] as const
+            ).map(({ id, label, sub, Icon }) => {
               const checked = targets.includes(id);
               return (
                 <button
@@ -453,20 +549,28 @@ export function ExportView({
                   onClick={() => toggleTarget(id)}
                   className={`w-full flex items-center justify-between gap-3 p-2.5 rounded-lg border text-left transition-colors ${
                     checked
-                      ? 'border-[#D9480F]/50 bg-[#D9480F]/5 dark:bg-[#FB923C]/10'
-                      : 'border-slate-200 dark:border-[#232730] hover:bg-slate-50 dark:hover:bg-white/[0.02]'
+                      ? "border-[#D9480F]/50 bg-[#D9480F]/5 dark:bg-[#FB923C]/10"
+                      : "border-slate-200 dark:border-[#232730] hover:bg-slate-50 dark:hover:bg-white/[0.02]"
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <Icon className={`w-4 h-4 shrink-0 ${checked ? 'text-[#C2410C] dark:text-[#FB923C]' : 'text-slate-400'}`} />
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${checked ? "text-[#C2410C] dark:text-[#FB923C]" : "text-slate-400"}`}
+                    />
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">{label}</div>
-                      <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">{sub}</div>
+                      <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                        {label}
+                      </div>
+                      <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
+                        {sub}
+                      </div>
                     </div>
                   </div>
                   <div
                     className={`w-4 h-4 rounded flex items-center justify-center shrink-0 ${
-                      checked ? 'bg-[#D9480F] text-white' : 'border border-slate-300 dark:border-slate-600'
+                      checked
+                        ? "bg-[#D9480F] text-white"
+                        : "border border-slate-300 dark:border-slate-600"
                     }`}
                   >
                     {checked && <Check className="w-3 h-3 stroke-[3]" />}
@@ -477,7 +581,9 @@ export function ExportView({
           </div>
 
           <label className="flex items-center justify-between pt-1 cursor-pointer">
-            <span className="text-xs text-slate-600 dark:text-slate-400">Include examples/gallery.rs</span>
+            <span className="text-xs text-slate-600 dark:text-slate-400">
+              Include examples/gallery.rs
+            </span>
             <input
               type="checkbox"
               checked={includeGalleryExample}
@@ -517,7 +623,8 @@ export function ExportView({
 
           {componentIds.length === 0 ? (
             <div className="flex-1 flex items-center justify-center text-center py-6 text-xs text-slate-500 dark:text-slate-400">
-              No components queued yet. Add any component from the gallery or click Add all.
+              No components queued yet. Add any component from the gallery or
+              click Add all.
             </div>
           ) : (
             <div className="flex-1 max-h-[180px] overflow-y-auto space-y-1.5 pr-1">
@@ -529,7 +636,9 @@ export function ExportView({
                     key={id}
                     className="flex items-center justify-between px-2.5 py-1.5 rounded-md bg-slate-50 dark:bg-[#171A21] text-xs"
                   >
-                    <span className="font-medium text-slate-800 dark:text-slate-200">{doc.name}</span>
+                    <span className="font-medium text-slate-800 dark:text-slate-200">
+                      {doc.name}
+                    </span>
                     <button
                       type="button"
                       onClick={() => onRemoveComponent(id)}
@@ -561,11 +670,14 @@ export function ExportView({
               <span>Shareable Export URL</span>
             </h2>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Generate a link encoding your queued components, kit preset, and target platforms so anyone opening it restores this setup.
+              Generate a link encoding your queued components, kit preset, and
+              target platforms so anyone opening it restores this setup.
             </p>
           </div>
           <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap shrink-0">
-            {kit} · {targets.map((t) => t[0].toUpperCase()).join('/')} · {componentIds.length} component{componentIds.length === 1 ? '' : 's'}
+            {kit} · {targets.map((t) => t[0].toUpperCase()).join("/")} ·{" "}
+            {componentIds.length} component
+            {componentIds.length === 1 ? "" : "s"}
           </span>
         </div>
 
@@ -585,24 +697,32 @@ export function ExportView({
               onClick={handleSyncAddressBar}
               className={`inline-flex items-center justify-center gap-1.5 h-9 px-3 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
                 syncedShareUrl
-                  ? 'border-emerald-500/50 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
-                  : 'border-slate-200 dark:border-[#2B303C] bg-slate-50 dark:bg-[#171A21] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10'
+                  ? "border-emerald-500/50 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300"
+                  : "border-slate-200 dark:border-[#2B303C] bg-slate-50 dark:bg-[#171A21] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10"
               }`}
             >
-              {syncedShareUrl ? <Check className="w-3.5 h-3.5" /> : <Link2 className="w-3.5 h-3.5" />}
-              <span>{syncedShareUrl ? 'URL Synced' : 'Sync URL'}</span>
+              {syncedShareUrl ? (
+                <Check className="w-3.5 h-3.5" />
+              ) : (
+                <Link2 className="w-3.5 h-3.5" />
+              )}
+              <span>{syncedShareUrl ? "URL Synced" : "Sync URL"}</span>
             </button>
             <button
               type="button"
               onClick={handleCopyShareUrl}
               className={`inline-flex items-center justify-center gap-1.5 h-9 px-3.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                 copiedShareUrl
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-slate-900 text-white dark:bg-white dark:text-slate-950 hover:opacity-90'
+                  ? "bg-emerald-600 text-white"
+                  : "bg-slate-900 text-white dark:bg-white dark:text-slate-950 hover:opacity-90"
               }`}
             >
-              {copiedShareUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copiedShareUrl ? 'Copied URL' : 'Copy URL'}</span>
+              {copiedShareUrl ? (
+                <Check className="w-3.5 h-3.5" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" />
+              )}
+              <span>{copiedShareUrl ? "Copied URL" : "Copy URL"}</span>
             </button>
           </div>
         </div>
@@ -641,8 +761,12 @@ export function ExportView({
               title="Copy file tree"
               className="inline-flex items-center gap-1 text-[11px] text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors shrink-0"
             >
-              {copiedTree ? <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3 h-3" />}
-              <span>{copiedTree ? 'Copied' : archiveSummary.fileCount}</span>
+              {copiedTree ? (
+                <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+              ) : (
+                <Copy className="w-3 h-3" />
+              )}
+              <span>{copiedTree ? "Copied" : archiveSummary.fileCount}</span>
             </button>
           </div>
           <div className="p-2 space-y-0.5 max-h-[460px] overflow-y-auto">
@@ -655,8 +779,8 @@ export function ExportView({
                   onClick={() => setActiveFilePath(file.path)}
                   className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md font-mono text-xs text-left transition-colors ${
                     active
-                      ? 'bg-[#D9480F]/10 dark:bg-[#FB923C]/15 text-[#C2410C] dark:text-[#FDBA74] font-medium'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5'
+                      ? "bg-[#D9480F]/10 dark:bg-[#FB923C]/15 text-[#C2410C] dark:text-[#FDBA74] font-medium"
+                      : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5"
                   }`}
                 >
                   <FileCode2 className="w-3.5 h-3.5 shrink-0 opacity-70" />
@@ -670,12 +794,14 @@ export function ExportView({
         <div className="space-y-2.5 min-w-0">
           {activeFile && (
             <>
-              <p className="text-xs text-slate-500 dark:text-slate-400">{activeFile.description}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {activeFile.description}
+              </p>
               <CodeBlock
                 code={activeFile.content}
                 language={activeFile.language}
                 title={activeFile.path}
-                fileName={activeFile.path.split('/').pop()}
+                fileName={activeFile.path.split("/").pop()}
               />
             </>
           )}

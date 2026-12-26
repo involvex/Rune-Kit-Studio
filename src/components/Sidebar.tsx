@@ -1,16 +1,16 @@
-import { useEffect, useRef } from 'react';
-import { LayoutGrid, Search, X } from 'lucide-react';
-import { COMPONENT_CATEGORIES, RUNE_COMPONENTS } from '../data/components';
-import { ComponentCategory, ComponentDoc, PlatformTarget } from '../types/rune';
-import { filterAndSortComponents } from '../utils/componentFilter';
+import { useEffect, useRef } from "react";
+import { LayoutGrid, Search, X } from "lucide-react";
+import { COMPONENT_CATEGORIES, RUNE_COMPONENTS } from "../data/components";
+import { ComponentCategory, ComponentDoc, PlatformTarget } from "../types/rune";
+import { filterAndSortComponents } from "../utils/componentFilter";
 
 interface SidebarProps {
   selectedId: string | null;
   search: string;
-  category: ComponentCategory | 'All';
-  platformFilter: PlatformTarget | 'all';
+  category: ComponentCategory | "All";
+  platformFilter: PlatformTarget | "all";
   onSearchChange: (val: string) => void;
-  onPlatformFilterChange: (plat: PlatformTarget | 'all') => void;
+  onPlatformFilterChange: (plat: PlatformTarget | "all") => void;
   onSelectComponent: (id: string | null) => void;
   exportQueue: string[];
   mobileOpen: boolean;
@@ -33,13 +33,17 @@ export function Sidebar({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
+      if (
+        e.key === "/" &&
+        document.activeElement?.tagName !== "INPUT" &&
+        document.activeElement?.tagName !== "TEXTAREA"
+      ) {
         e.preventDefault();
         inputRef.current?.focus();
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   const filtered = filterAndSortComponents(RUNE_COMPONENTS, {
@@ -58,7 +62,9 @@ export function Sidebar({
     onCloseMobile();
   };
 
-  const renderNavBody = (items: { category: string; items: ComponentDoc[] }[]) => (
+  const renderNavBody = (
+    items: { category: string; items: ComponentDoc[] }[],
+  ) => (
     <div className="flex flex-col h-full">
       <div className="p-4 border-b border-slate-200 dark:border-[#232730] space-y-2.5">
         <div className="relative flex items-center">
@@ -75,7 +81,7 @@ export function Sidebar({
           {search ? (
             <button
               type="button"
-              onClick={() => onSearchChange('')}
+              onClick={() => onSearchChange("")}
               aria-label="Clear component search"
               className="absolute right-2.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
             >
@@ -90,7 +96,7 @@ export function Sidebar({
 
         {/* Compact platform quick-filter */}
         <div className="grid grid-cols-4 gap-0.5 p-0.5 rounded-md bg-slate-100 dark:bg-[#171A21]">
-          {(['all', 'desktop', 'android', 'web'] as const).map((plat) => (
+          {(["all", "desktop", "android", "web"] as const).map((plat) => (
             <button
               key={plat}
               type="button"
@@ -98,31 +104,42 @@ export function Sidebar({
               aria-label={`Sidebar filter ${plat}`}
               className={`py-1 text-[10.5px] font-medium rounded capitalize transition-colors ${
                 platformFilter === plat
-                  ? 'bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-sm'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? "bg-white dark:bg-[#0F1115] text-slate-900 dark:text-white shadow-sm"
+                  : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
-              {plat === 'all' ? 'All' : plat === 'desktop' ? 'Desk' : plat === 'android' ? 'Droid' : 'Web'}
+              {plat === "all"
+                ? "All"
+                : plat === "desktop"
+                  ? "Desk"
+                  : plat === "android"
+                    ? "Droid"
+                    : "Web"}
             </button>
           ))}
         </div>
       </div>
 
-      <nav aria-label="Component catalog" className="flex-1 overflow-y-auto p-3 space-y-5">
+      <nav
+        aria-label="Component catalog"
+        className="flex-1 overflow-y-auto p-3 space-y-5"
+      >
         <button
           type="button"
           onClick={() => handleSelect(null)}
           className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap ${
             selectedId === null
-              ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-950'
-              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5'
+              ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950"
+              : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5"
           }`}
         >
           <span className="inline-flex items-center gap-2">
             <LayoutGrid className="w-4 h-4 shrink-0" />
             <span>All Components</span>
           </span>
-          <span className="font-mono text-[11px] opacity-70 tabular-nums">{filtered.length}</span>
+          <span className="font-mono text-[11px] opacity-70 tabular-nums">
+            {filtered.length}
+          </span>
         </button>
 
         {items.length === 0 ? (
@@ -145,8 +162,8 @@ export function Sidebar({
                     onClick={() => handleSelect(item.id)}
                     className={`w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-md text-[13px] transition-colors ${
                       active
-                        ? 'bg-[#D9480F]/10 dark:bg-[#FB923C]/15 text-[#C2410C] dark:text-[#FDBA74] font-semibold'
-                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5'
+                        ? "bg-[#D9480F]/10 dark:bg-[#FB923C]/15 text-[#C2410C] dark:text-[#FDBA74] font-semibold"
+                        : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/5"
                     }`}
                   >
                     <span className="truncate">{item.name}</span>
@@ -183,7 +200,9 @@ export function Sidebar({
           />
           <aside className="relative z-10 w-[280px] max-w-[85vw] h-full bg-white dark:bg-[#0F1115] border-r border-slate-200 dark:border-[#232730] shadow-2xl">
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-[#232730]">
-              <span className="font-display font-semibold text-sm text-slate-900 dark:text-white">Components</span>
+              <span className="font-display font-semibold text-sm text-slate-900 dark:text-white">
+                Components
+              </span>
               <button
                 type="button"
                 onClick={onCloseMobile}
